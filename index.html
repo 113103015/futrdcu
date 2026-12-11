@@ -669,6 +669,7 @@
     </div>
 
     <script>
+        const GUARDIAN_DEFEATED_EVENT = 'boss:guardian_hound:defeated';
         const SAVE_VERSION = 2;
         const SAVE_KEY = 'eldenRingGameSaveV2';
         const LEGACY_SAVE_KEY = 'eldenRingGameSave';
@@ -758,6 +759,13 @@
                 text: '長廊盡頭，一隻身形扭曲的『守靈犬』發出低吼，擋住了去路。牠的雙眼透著猩紅的兇光。',
                 explorationGain: 10,
                 image: './images/beast.png',
+                afterDefeat: {
+                    text: '深淵長廊一片寂靜。守靈犬已不復存在，石板上只剩乾涸的黑血與戰鬥留下的痕跡。通往青銅大門的道路已經暢通。',
+                    image: null,
+                    choices: [
+                        { text: '返回賜福點', nextId: 'grace_1' }
+                    ]
+                },
                 choices: [
                     { text: '拔劍迎擊！(需要武力 20)', type: 'combat', requiredPower: 20, successId: 'win', failId: 'death' },
                     { text: '驚慌退回賜福點', nextId: 'grace_1' }
@@ -951,7 +959,10 @@
                 const data = JSON.parse(raw);
                 if (!isValidSave(data)) return null;
                 if (current !== null && data.saveVersion !== SAVE_VERSION) return null;
-                if (data.saveVersion === SAVE_VERSION) return data;
+                if (data.saveVersion === SAVE_VERSION) {
+                    if (restoreGuardianEvent(data) && !writeSave(data)) return null;
+                    return data;
+                }
                 // A backup must succeed before migration can write anything.
                 if (localStorage.getItem(LEGACY_BACKUP_KEY) === null) {
                     localStorage.setItem(LEGACY_BACKUP_KEY, raw);
@@ -972,11 +983,23 @@
                         migrated.completedEvents.push('memory:' + item.id);
                     }
                 }
+                restoreGuardianEvent(migrated);
                 if (!writeSave(migrated)) return null;
                 return migrated;
             } catch (error) {
                 return null;
             }
+        }
+
+        // Earlier saves awarded the key without recording the victory event.
+        // Do not infer victory from visitedNodes: legacy migration seals ALL reward nodes.
+        function restoreGuardianEvent(state) {
+            if (!state.completedEvents.includes(GUARDIAN_DEFEATED_EVENT)
+                && (state.currentNode === 'win' || state.inventory.some(item => item.id === 'gate_key'))) {
+                state.completedEvents.push(GUARDIAN_DEFEATED_EVENT);
+                return true;
+            }
+            return false;
         }
 
         function writeSave(state) {
@@ -1242,14 +1265,24 @@
         }
 
         function renderNode(nodeId, options) {
-            const node = storyTree[nodeId];
+            // Guard the victory route too, including stale combat callbacks.
+            if (nodeId === 'win' && hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)) {
+                nodeId = 'corridor';
+                options = { restore: true };
+            }
+            let node = storyTree[nodeId];
             if (!node) return;
+            if (nodeId === 'corridor' && hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)) {
+                node = { ...node, ...node.afterDefeat };
+            }
 
             const restore = options && options.restore;
             gameState.currentNode = nodeId;
 
             let acquiredItem = null;
             if (!restore) {
+                // The event and first victory rewards are persisted together below.
+                if (nodeId === 'win') completeEvent(GUARDIAN_DEFEATED_EVENT);
                 if (!gameState.visitedNodes.includes(nodeId)) {
                     gameState.visitedNodes.push(nodeId);
                     gameState.exploration = Math.min(100, gameState.exploration + (node.explorationGain || 0));
@@ -1337,6 +1370,10 @@
                         };
                     } else if (choice.type === 'combat') {
                         btn.onclick = () => {
+                            if (nodeId === 'corridor' && hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)) {
+                                renderNode('corridor', { restore: true });
+                                return;
+                            }
                             const totalPower = getTotalPower();
                             if (totalPower >= choice.requiredPower) {
                                 renderNode(choice.successId);
