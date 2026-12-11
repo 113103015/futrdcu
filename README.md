@@ -8,10 +8,10 @@
 
 ```bash
 cd /workspace/futrdcu
-python3 -m http.server 8000 --bind 0.0.0.0
+python3 -m http.server 3000 --bind 0.0.0.0
 ```
 
-在瀏覽器開啟伺服器的 8000 埠即可遊玩。按 `Ctrl+C` 停止伺服器。
+在瀏覽器開啟伺服器的 3000 埠即可遊玩。按 `Ctrl+C` 停止伺服器。
 本機下載專案後，請改為先切換到自己的專案目錄。
 
 ## 遊戲與存檔
@@ -41,3 +41,25 @@ python3 -m http.server 8000 --bind 0.0.0.0
 
 若修改經由 Pull Request 提交，先將 Pull Request 合併至 `main` 再等待部署。
 若看不到 Pages 的分支發布選項，請確認自己的專案管理權限，以及帳號方案是否支援該儲存庫的可見性。
+
+## 第二階段存檔格式與行為
+
+- `saveVersion: 2`，使用 `eldenRingGameSaveV2`。`currentNode` 是繼續遊戲的位置；`lastGraceNode` 是死亡復活點，尚未啟動賜福時為 `null`，死亡回到起點。
+- 每次切換場景、閱讀記憶或裝備時儲存完整進度。死亡只改變位置，不回滾物品、裝備、數值與獎勵紀錄。開始新旅途會在進入起點時取代新版進度。
+- `visitedNodes` 記錄已領取探索獎勵的場景；`completedEvents` 記錄一次性事件（例如 `memory:old_pendant`）。未來可使用 `hasCompletedEvent(id)` 查詢、`completeEvent(id)` 首次完成時回傳 `true`；事件及獎勵修改完成後呼叫 `saveGame()` 一起儲存。
+- 無版本號的 `eldenRingGameSave` 會先原樣備份至 `eldenRingGameSaveBackupV1`（已有備份則保留），成功後才寫入新版鍵。原始舊鍵不改動。背包物件（含 `isUnread`）、裝備、探索度、武力與既有教學標記均保留。
+- 舊存檔沒有造訪歷史，無法精準還原。轉換保留原探索度，將目前既有的所有探索獎勵場景視為已結算，避免再領；因此尚未探索場景的探索加分也會被保守略過。物品與尚未閱讀的記憶仍能正常取得。無獨立賜福紀錄時，起點／檢查身上視為尚無賜福，其餘舊場景推定已經過 `grace_1`。
+- 新版鍵存在時只讀新版，切回舊程式造成的舊鍵變動不會再合併，避免獎勵重算。損壞或未知版本的新版存檔不會自動覆寫。備份／轉換失敗時不提供該存檔的繼續遊戲功能，保留原資料；無法儲存時會顯示提示。
+- 存檔仍依賴同一網站來源的 localStorage；更換裝置、清除網站資料或使用不同來源不會自動轉移。
+
+## 本地瀏覽器回歸測試
+
+`tests/save-state.cjs` 需要 Node.js、Playwright 與 Chromium；不屬於遊戲執行依賴，不需要修改前端架構。已有 Playwright 的環境可執行：
+
+```bash
+node tests/save-state.cjs
+```
+
+若模組或瀏覽器不在預設位置，可指定 `PLAYWRIGHT_MODULE`（模組完整路徑）及 `CHROMIUM_PATH`。腳本會在本機 3100 埠啟動暫時伺服器，以獨立的無頭瀏覽器測試，不會使用個人瀏覽器存檔。
+
+涵蓋新遊戲、教學、背包與裝備、記憶獎勵、重複探索、實際戰鬥按鈕失敗復活、重新整理、舊存檔轉換及備份、舊版鍵隔離、儲存失敗及損壞／未來版本保護、Pages 子路徑圖片。部分狀態組合透過頁面內遊戲函式設定；不等同完整人工遊玩測試。`images/beast.png` 的既有 404 會獨立回報。
