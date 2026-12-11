@@ -669,7 +669,17 @@
     </div>
 
     <script>
+        const GUARDIAN_DEFEATED_EVENT = 'boss:guardian_hound:defeated';
+        const SAVE_VERSION = 2;
+        const SAVE_KEY = 'eldenRingGameSaveV2';
+        const LEGACY_SAVE_KEY = 'eldenRingGameSave';
+        const LEGACY_BACKUP_KEY = 'eldenRingGameSaveBackupV1';
+
         const gameState = {
+            saveVersion: SAVE_VERSION,
+            lastGraceNode: null,
+            visitedNodes: [],
+            completedEvents: [],
             currentNode: 'start',
             exploration: 0,
             power: 5,
@@ -749,6 +759,13 @@
                 text: '長廊盡頭，一隻身形扭曲的『守靈犬』發出低吼，擋住了去路。牠的雙眼透著猩紅的兇光。',
                 explorationGain: 10,
                 image: './images/beast.png',
+                afterDefeat: {
+                    text: '深淵長廊一片寂靜。守靈犬已不復存在，石板上只剩乾涸的黑血與戰鬥留下的痕跡。通往青銅大門的道路已經暢通。',
+                    image: null,
+                    choices: [
+                        { text: '返回賜福點', nextId: 'grace_1' }
+                    ]
+                },
                 choices: [
                     { text: '拔劍迎擊！(需要武力 20)', type: 'combat', requiredPower: 20, successId: 'win', failId: 'death' },
                     { text: '驚慌退回賜福點', nextId: 'grace_1' }
@@ -822,6 +839,10 @@
         }
 
         function resetGameState() {
+            gameState.saveVersion = SAVE_VERSION;
+            gameState.lastGraceNode = null;
+            gameState.visitedNodes = [];
+            gameState.completedEvents = [];
             gameState.currentNode = 'start';
             gameState.exploration = 0;
             gameState.power = 5;
@@ -870,7 +891,7 @@
 
         function startGame() {
             if (gameStarted) return;
-            // A fresh run leaves the existing checkpoint intact until the player saves.
+            // Starting a new journey replaces the active save when the first scene is entered.
             resetGameState();
             enterGame(false);
         }
@@ -930,32 +951,92 @@
             }
         });
 
+        // Keep the old key untouched: older releases cannot overwrite the versioned save.
         function readSave() {
             try {
-                const data = JSON.parse(localStorage.getItem('eldenRingGameSave'));
-                return data && typeof data === 'object' && !Array.isArray(data) ? data : null;
+                const current = localStorage.getItem(SAVE_KEY);
+                const raw = current === null ? localStorage.getItem(LEGACY_SAVE_KEY) : current;
+                const data = JSON.parse(raw);
+                if (!isValidSave(data)) return null;
+                if (current !== null && data.saveVersion !== SAVE_VERSION) return null;
+                if (data.saveVersion === SAVE_VERSION) {
+                    if (restoreGuardianEvent(data) && !writeSave(data)) return null;
+                    return data;
+                }
+                // A backup must succeed before migration can write anything.
+                if (localStorage.getItem(LEGACY_BACKUP_KEY) === null) {
+                    localStorage.setItem(LEGACY_BACKUP_KEY, raw);
+                }
+                const migrated = {
+                    ...data,
+                    saveVersion: SAVE_VERSION,
+                    // Legacy saves cannot prove which exploration rewards were collected.
+                    // Preserve their total and seal existing scene rewards conservatively.
+                    visitedNodes: Object.keys(storyTree).filter(id => storyTree[id].explorationGain > 0
+                        || id === data.currentNode),
+                    completedEvents: [],
+                    lastGraceNode: storyTree[data.currentNode].isGrace ? data.currentNode
+                        : (data.currentNode !== 'start' && data.currentNode !== 'items' ? 'grace_1' : null)
+                };
+                for (const item of migrated.inventory) {
+                    if (item.isUnread === false && item.memoryText) {
+                        migrated.completedEvents.push('memory:' + item.id);
+                    }
+                }
+                restoreGuardianEvent(migrated);
+                if (!writeSave(migrated)) return null;
+                return migrated;
             } catch (error) {
                 return null;
             }
         }
 
+        // Earlier saves awarded the key without recording the victory event.
+        // Do not infer victory from visitedNodes: legacy migration seals ALL reward nodes.
+        function restoreGuardianEvent(state) {
+            if (!state.completedEvents.includes(GUARDIAN_DEFEATED_EVENT)
+                && (state.currentNode === 'win' || state.inventory.some(item => item.id === 'gate_key'))) {
+                state.completedEvents.push(GUARDIAN_DEFEATED_EVENT);
+                return true;
+            }
+            return false;
+        }
+
         function writeSave(state) {
             try {
-                localStorage.setItem('eldenRingGameSave', JSON.stringify(state));
+                // Refuse to overwrite a corrupt or newer version save.
+                const existing = localStorage.getItem(SAVE_KEY);
+                if (existing !== null) {
+                    const parsed = JSON.parse(existing);
+                    if (!isValidSave(parsed) || parsed.saveVersion !== SAVE_VERSION) throw new Error('Unsupported save');
+                }
+                localStorage.setItem(SAVE_KEY, JSON.stringify(state));
                 return true;
             } catch (error) {
-                showToast('瀏覽器無法儲存進度，請允許此網站使用本機儲存空間');
+                showToast('無法儲存進度：請確認儲存空間與存檔版本，原存檔已保留');
                 return false;
             }
         }
 
         function saveTutorialFlags() {
-            const savedState = readSave();
-            if (!sessionHasCheckpoint || !savedState) return;
-            savedState.hasSeenRelicTutorial = gameState.hasSeenRelicTutorial;
-            savedState.hasSeenWeaponTutorial = gameState.hasSeenWeaponTutorial;
-            savedState.hasSeenGraceTutorial = gameState.hasSeenGraceTutorial;
-            writeSave(savedState);
+            // Persist the whole current state so rewards and tutorial flags stay together.
+            if (sessionHasCheckpoint) saveGame();
+        }
+
+        function hasCompletedEvent(eventId) {
+            return gameState.completedEvents.includes(eventId);
+        }
+
+        // Returns true only for the first completion; callers can gate future rewards on it.
+        function completeEvent(eventId) {
+            if (typeof eventId !== 'string' || !eventId || hasCompletedEvent(eventId)) return false;
+            gameState.completedEvents.push(eventId);
+            return true;
+        }
+
+        function respawnAtGrace() {
+            // Death changes location, never rolls back inventory or one-time rewards.
+            renderNode(gameState.lastGraceNode || 'start', { restore: true });
         }
 
         function maybeShowNodeTutorials(node, acquiredItem = null) {
@@ -988,31 +1069,32 @@
             return saved;
         }
 
-        function isValidSave(savedState) {
-            return !!(savedState && Object.hasOwn(storyTree, savedState.currentNode)
-                && Number.isFinite(savedState.exploration) && Number.isFinite(savedState.power)
-                && Array.isArray(savedState.inventory)
-                && savedState.inventory.every(item => item && typeof item.id === 'string'));
+        function isValidSave(state) {
+            if (!(state && typeof state === 'object' && !Array.isArray(state)
+                && Object.hasOwn(storyTree, state.currentNode)
+                && Number.isFinite(state.exploration) && Number.isFinite(state.power)
+                && Array.isArray(state.inventory)
+                && state.inventory.every(item => item && typeof item.id === 'string')
+                && (state.equippedWeapon == null || (typeof state.equippedWeapon.id === 'string'
+                    && state.inventory.some(item => item.id === state.equippedWeapon.id))))) return false;
+            if (state.saveVersion === undefined) return true;
+            return state.saveVersion === SAVE_VERSION
+                && (state.lastGraceNode === null || (Object.hasOwn(storyTree, state.lastGraceNode)
+                    && storyTree[state.lastGraceNode].isGrace === true))
+                && Array.isArray(state.visitedNodes) && state.visitedNodes.every(id => typeof id === 'string')
+                && Array.isArray(state.completedEvents) && state.completedEvents.every(id => typeof id === 'string');
         }
 
         function loadGame() {
             const savedState = readSave();
-            if (isValidSave(savedState)) {
-                sessionHasCheckpoint = true;
-                // Older saves predate this tutorial; owning the pendant proves prior acquisition.
-                gameState.hasSeenRelicTutorial = gameState.hasSeenRelicTutorial
-                    || savedState.hasSeenRelicTutorial === true
-                    || savedState.inventory.some(item => item.id === 'old_pendant');
-                gameState.currentNode = savedState.currentNode;
-                gameState.exploration = savedState.exploration;
-                gameState.power = savedState.power;
-                gameState.inventory = savedState.inventory || [];
-                gameState.equippedWeapon = savedState.equippedWeapon || null;
-                gameState.hasSeenWeaponTutorial = gameState.hasSeenWeaponTutorial || savedState.hasSeenWeaponTutorial === true;
-                gameState.hasSeenGraceTutorial = gameState.hasSeenGraceTutorial || savedState.hasSeenGraceTutorial === true;
-                return true;
-            }
-            return false;
+            if (!isValidSave(savedState)) return false;
+            Object.assign(gameState, savedState);
+            gameState.hasSeenRelicTutorial = savedState.hasSeenRelicTutorial === true
+                || savedState.inventory.some(item => item.id === 'old_pendant');
+            gameState.hasSeenWeaponTutorial = savedState.hasSeenWeaponTutorial === true;
+            gameState.hasSeenGraceTutorial = savedState.hasSeenGraceTutorial === true;
+            sessionHasCheckpoint = true;
+            return true;
         }
 
         function openInventory() {
@@ -1108,7 +1190,9 @@
             html += `<div class="item-detail-name ${selectedItem.isWeapon ? 'weapon-name' : 'relic-name'}">${selectedItem.name}</div>`;
             html += `<div class="item-detail-desc">${selectedItem.desc}</div>`;
             
-            if (selectedItem.isUnread && selectedItem.memoryText) {
+            if (selectedItem.isUnread && selectedItem.memoryText
+                && !hasCompletedEvent('memory:' + selectedItem.id)) {
+                completeEvent('memory:' + selectedItem.id);
                 selectedItem.isUnread = false;
                 html += `<div class="item-detail-memory">${selectedItem.memoryText}</div>`;
                 
@@ -1151,6 +1235,7 @@
                 gameState.equippedWeapon = item;
             }
             
+            saveGame();
             updatePowerDisplay();
             renderInventoryModal();
         };
@@ -1180,15 +1265,28 @@
         }
 
         function renderNode(nodeId, options) {
-            const node = storyTree[nodeId];
+            // Guard the victory route too, including stale combat callbacks.
+            if (nodeId === 'win' && hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)) {
+                nodeId = 'corridor';
+                options = { restore: true };
+            }
+            let node = storyTree[nodeId];
             if (!node) return;
+            if (nodeId === 'corridor' && hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)) {
+                node = { ...node, ...node.afterDefeat };
+            }
 
             const restore = options && options.restore;
             gameState.currentNode = nodeId;
 
             let acquiredItem = null;
             if (!restore) {
-                gameState.exploration = Math.min(100, gameState.exploration + (node.explorationGain || 0));
+                // The event and first victory rewards are persisted together below.
+                if (nodeId === 'win') completeEvent(GUARDIAN_DEFEATED_EVENT);
+                if (!gameState.visitedNodes.includes(nodeId)) {
+                    gameState.visitedNodes.push(nodeId);
+                    gameState.exploration = Math.min(100, gameState.exploration + (node.explorationGain || 0));
+                }
 
                 if (node.itemGain && !hasItem(node.itemGain.id)) {
                     gameState.inventory.push(Object.assign({}, node.itemGain));
@@ -1196,12 +1294,16 @@
                     showToast('獲得道具：' + node.itemGain.name, false, node.itemGain);
                 }
 
+                if (node.isGrace) gameState.lastGraceNode = nodeId;
                 maybeShowNodeTutorials(node, acquiredItem);
 
                 if (node.isGrace) {
                     if (saveGame()) showToast('已發現賜福，進度已儲存');
                 }
             }
+
+            // Continue resumes this scene; only entering a grace changes the respawn point.
+            if (restore || !node.isGrace) saveGame();
 
             const imageContainer = document.getElementById('image-container');
             const sceneImage = document.getElementById('scene-image');
@@ -1264,15 +1366,14 @@
                     
                     if (choice.action === 'loadSave') {
                         btn.onclick = () => {
-                            if (loadGame()) {
-                                renderNode(gameState.currentNode, { restore: true });
-                            } else {
-                                showToast('沒有可用的存檔');
-                                renderNode('start');
-                            }
+                            respawnAtGrace();
                         };
                     } else if (choice.type === 'combat') {
                         btn.onclick = () => {
+                            if (nodeId === 'corridor' && hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)) {
+                                renderNode('corridor', { restore: true });
+                                return;
+                            }
                             const totalPower = getTotalPower();
                             if (totalPower >= choice.requiredPower) {
                                 renderNode(choice.successId);
