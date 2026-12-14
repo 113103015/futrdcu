@@ -39,7 +39,7 @@ const server = http.createServer((req, res) => {
         assert.match(await shield.innerText(), /未取得/);
         await shield.click();
         assert.match(await page.locator('#shield-info').innerText(), /尚未取得/);
-        await click('收起資訊');
+        await click('關閉資訊');
         console.log('PASS new game: three slots, no invented weapon / consumable / shield');
 
         await click('起身，走向微光');
@@ -57,7 +57,7 @@ const server = http.createServer((req, res) => {
         assert.equal(await page.evaluate(() => selectedCategory), 'weapon');
         assert.match(await page.locator('#inventory-content').innerText(), /生鏽的直劍/);
         assert.deepEqual(await state(), beforeInfo);
-        assert.equal((await state()).inventory[0].isUnread, true);
+        assert.equal((await state()).inventory.find(i => i.id === 'rusted_sword').isUnread, true);
         await click('關閉背包');
         console.log('PASS inventory equip updates weapon immediately; quick category does not grant memory');
 
@@ -84,7 +84,7 @@ const server = http.createServer((req, res) => {
         await page.waitForTimeout(1400);
         assert.deepEqual(await state(), saved);
         assert.match(await weapon.innerText(), /生鏽的直劍/);
-        assert.match(await consumable.innerText(), /空格/);
+        assert.match(await consumable.innerText(), /緋紅藥瓶/);
         assert.match(await shield.innerText(), /未取得/);
         console.log('PASS existing V2 format reloads without new save fields');
 
@@ -107,6 +107,7 @@ const server = http.createServer((req, res) => {
         console.log('PASS switching owned weapons; unowned and non-weapon items cannot be equipped');
 
         await page.evaluate(() => {
+            gameState.inventory = gameState.inventory.filter(i => i.id !== CRIMSON_FLASK.id);
             gameState.inventory.push(
                 { id: 'empty', name: '空瓶', isConsumable: true, quantity: 0 },
                 { id: 'test_potion', name: '測試藥劑', desc: '測試資訊', isConsumable: true, quantity: 3 },

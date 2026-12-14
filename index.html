@@ -578,19 +578,26 @@
         .quick-slot-state { font-size: 12px; }
         .quick-slot-state { white-space: pre-line; }
         .shield-info {
-            border: 1px solid #51452f;
-            padding: 12px;
+            margin: auto;
+            width: min(500px, calc(100% - 40px));
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+            padding: 24px;
+            border: 1px solid #b89650;
+            border-radius: 4px;
             background: #151515;
-            line-height: 1.7;
+            color: #d4c3a3;
+            line-height: 1.8;
             overflow-wrap: anywhere;
         }
-        .shield-info h3 { color: #b89650; font-size: 15px; }
-        .shield-info p { font-size: 13px; margin: 8px 0; }
-        .shield-info button { width: 100%; padding: 6px; }
+        .shield-info::backdrop { background: rgba(0, 0, 0, 0.8); }
+        .shield-info h3 { color: #b89650; font-size: 20px; }
+        .shield-info p { margin: 12px 0; white-space: pre-line; }
+        .shield-info button { width: 100%; }
         @media (max-width: 900px) {
             .play-layout { grid-template-columns: minmax(0, 1fr); }
             .quick-equipment { position: static; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-            .quick-equipment h2, .shield-info { grid-column: 1 / -1; }
+            .quick-equipment h2 { grid-column: 1 / -1; }
             .quick-slot { padding: 12px 6px; }
         }
 
@@ -728,18 +735,12 @@
             <span class="quick-slot-name">空格</span>
             <span class="quick-slot-state">未取得消耗品</span>
         </button>
-        <button type="button" class="quick-slot" id="quick-shield" aria-expanded="false" aria-controls="shield-info">
+        <button type="button" class="quick-slot" id="quick-shield" aria-expanded="false" aria-controls="shield-info" aria-haspopup="dialog">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m12 2 8 3v6c0 5-4 8-8 11-4-3-8-6-8-11V5l8-3ZM12 6v11M7 10h10"/></svg>
             <span class="quick-slot-label">盾牌</span>
             <span class="quick-slot-name">未取得</span>
             <span class="quick-slot-state" id="quick-shield-level">強化等級：—</span>
         </button>
-        <section class="shield-info" id="shield-info" aria-labelledby="shield-info-title" hidden>
-            <h3 id="shield-info-title">舊王城之盾</h3>
-            <p id="shield-info-description"></p>
-            <p id="shield-info-effect"></p>
-            <button type="button" class="inventory-btn" id="close-shield-info">收起資訊</button>
-        </section>
     </aside>
     </div>
 
@@ -753,6 +754,13 @@
     <div class="toast" id="toast"></div>
     </div>
 
+        <dialog class="shield-info" id="shield-info" aria-labelledby="shield-info-title" aria-describedby="shield-info-description shield-info-effect">
+            <h3 id="shield-info-title">舊王城之盾</h3>
+            <p id="shield-info-description"></p>
+            <p id="shield-info-effect"></p>
+            <button type="button" class="inventory-btn" id="close-shield-info">關閉資訊</button>
+        </dialog>
+
     <div id="tutorialModal" role="dialog" aria-modal="true" aria-labelledby="tutorial-title" aria-describedby="tutorial-text">
         <div class="tutorial-content">
             <div class="tutorial-title" id="tutorial-title">系統提示</div>
@@ -763,6 +771,15 @@
 
     <script>
         const GUARDIAN_DEFEATED_EVENT = 'boss:guardian_hound:defeated';
+        const FLASK_ACQUIRED_EVENT = 'item:crimson_flask:acquired';
+        const FLASK_TUTORIAL_EVENT = 'tutorial:crimson_flask:read';
+        const SHIELD_TUTORIAL_EVENT = 'tutorial:royal_shield:read';
+        const FLASK_CAPACITY = 3;
+        const CRIMSON_FLASK = Object.freeze({
+            id: 'crimson_flask', name: '緋紅藥瓶',
+            desc: '裝有緋紅色液體的古老藥瓶，據說能讓瀕死之人重新燃起生命之火。',
+            isWeapon: false, isConsumable: true, isUnread: false, quantity: FLASK_CAPACITY
+        });
         const SHIELD_ACQUIRED_EVENT = 'item:old_royal_shield:acquired';
         // Reserved for future upgrades; no upgrade action or combat modifier exists yet.
         const SHIELD_DEFENSE_BY_LEVEL = Object.freeze([30, 45, 60]);
@@ -775,6 +792,7 @@
         const SAVE_KEY = 'eldenRingGameSaveV2';
         const LEGACY_SAVE_KEY = 'eldenRingGameSave';
         const LEGACY_BACKUP_KEY = 'eldenRingGameSaveBackupV1';
+        const PRE_FLASK_BACKUP_KEY = 'eldenRingGameSaveV2BackupBeforeFlask';
 
         const gameState = {
             saveVersion: SAVE_VERSION,
@@ -955,9 +973,10 @@
             gameState.hasSeenWeaponTutorial = false;
             gameState.hasSeenGraceTutorial = false;
             tutorialQueue.length = 0;
+            activeTutorialEvent = null;
             closeTutorial();
             clearTimeout(renderTimer);
-            document.getElementById('shield-info').hidden = true;
+            document.getElementById('shield-info').close();
             document.getElementById('quick-shield').setAttribute('aria-expanded', 'false');
             updateQuickEquipment();
         }
@@ -1013,31 +1032,41 @@
         const tutorialQueue = [];
         let tutorialVisible = false;
         let tutorialPreviousFocus = null;
+        let activeTutorialEvent = null;
 
-        function showTutorial(title, text) {
+        function showTutorial(title, text, eventId = null) {
+            document.getElementById('shield-info').close();
+            activeTutorialEvent = eventId;
             const modal = document.getElementById('tutorialModal');
             document.getElementById('tutorial-title').textContent = title;
             document.getElementById('tutorial-text').textContent = text;
-            tutorialPreviousFocus = document.activeElement;
+            if (!tutorialVisible) tutorialPreviousFocus = document.activeElement;
             modal.classList.add('active');
             document.getElementById('gameUI').inert = true;
             tutorialVisible = true;
             modal.querySelector('button').focus();
         }
 
-        function enqueueTutorial(title, text) {
-            tutorialQueue.push({ title, text });
+        function enqueueTutorial(title, text, eventId = null) {
+            if (eventId && (hasCompletedEvent(eventId) || activeTutorialEvent === eventId
+                || tutorialQueue.some(entry => entry.eventId === eventId))) return;
+            tutorialQueue.push({ title, text, eventId });
             if (!tutorialVisible) {
                 const next = tutorialQueue.shift();
-                showTutorial(next.title, next.text);
+                showTutorial(next.title, next.text, next.eventId);
             }
         }
 
         function closeTutorial() {
             if (!tutorialVisible) return;
+            if (activeTutorialEvent) {
+                completeEvent(activeTutorialEvent);
+                activeTutorialEvent = null;
+                saveGame();
+            }
             if (tutorialQueue.length) {
                 const next = tutorialQueue.shift();
-                showTutorial(next.title, next.text);
+                showTutorial(next.title, next.text, next.eventId);
                 return;
             }
             document.getElementById('tutorialModal').classList.remove('active');
@@ -1067,7 +1096,14 @@
                 if (data.saveVersion === SAVE_VERSION) {
                     const bossChanged = restoreGuardianEvent(data);
                     const shieldChanged = restoreRoyalShieldState(data);
-                    if ((bossChanged || shieldChanged) && !writeSave(data)) return null;
+                    const flaskChanged = restoreFlaskState(data);
+                    if (bossChanged || shieldChanged || flaskChanged) {
+                        // Preserve the exact pre-update V2 data before adding item state.
+                        if (localStorage.getItem(PRE_FLASK_BACKUP_KEY) === null) {
+                            localStorage.setItem(PRE_FLASK_BACKUP_KEY, current);
+                        }
+                        if (!writeSave(data)) return null;
+                    }
                     return data;
                 }
                 // A backup must succeed before migration can write anything.
@@ -1092,6 +1128,7 @@
                 }
                 restoreGuardianEvent(migrated);
                 restoreRoyalShieldState(migrated);
+                restoreFlaskState(migrated);
                 if (!writeSave(migrated)) return null;
                 return migrated;
             } catch (error) {
@@ -1123,6 +1160,34 @@
             return changed;
         }
 
+        function restoreFlaskState(state, resting = false) {
+            const before = JSON.stringify([state.inventory, state.completedEvents]);
+            let flask = state.inventory.find(item => item.id === CRIMSON_FLASK.id);
+            // Do not use visitedNodes: legacy migration seals all reward scenes.
+            const hasGrace = !!state.lastGraceNode || state.hasSeenGraceTutorial === true
+                || storyTree[state.currentNode]?.isGrace === true;
+            if (!flask && hasGrace) {
+                flask = { ...CRIMSON_FLASK };
+                state.inventory.push(flask);
+            }
+            if (flask) {
+                flask.quantity = resting ? FLASK_CAPACITY : Math.min(FLASK_CAPACITY, flask.quantity ?? FLASK_CAPACITY);
+                if (!state.completedEvents.includes(FLASK_ACQUIRED_EVENT)) state.completedEvents.push(FLASK_ACQUIRED_EVENT);
+            }
+            return before !== JSON.stringify([state.inventory, state.completedEvents]);
+        }
+
+        function maybeShowItemTutorials() {
+            if (hasItem(ROYAL_SHIELD.id)) {
+                enqueueTutorial('【系統提示：舊王城之盾】',
+                    '你獲得了舊王城之盾。古老鐵盾上的王室徽記，仍訴說著守衛的往昔。\n\n初始強化等級 +0，主動防禦時可減傷 30%。未來可透過強化提升防禦效果。\n\n目前仍採武力門檻判定，盾牌減傷尚未啟用。點擊右側盾牌格可查看詳細資訊。', SHIELD_TUTORIAL_EVENT);
+            }
+            if (hasItem(CRIMSON_FLASK.id)) {
+                enqueueTutorial('【系統提示：緋紅藥瓶】',
+                    '獲得緋紅藥瓶 ×3。\n\n未來戰鬥時，每使用一瓶可恢復 35 HP，並消耗一回合。\n\n在賜福休息可補充至 3 瓶。透過右側道具欄可查看道具資訊。\n\n本階段藥瓶僅供查看，尚不可使用。', FLASK_TUTORIAL_EVENT);
+            }
+        }
+
         function acquireRoyalShield() {
             if (gameState.currentNode !== 'corridor' || !hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)
                 || hasCompletedEvent(SHIELD_ACQUIRED_EVENT) || hasItem(ROYAL_SHIELD.id)) return false;
@@ -1131,6 +1196,7 @@
             saveGame();
             updateQuickEquipment();
             showToast('獲得道具：' + ROYAL_SHIELD.name, false, ROYAL_SHIELD);
+            maybeShowItemTutorials();
             return true;
         }
 
@@ -1207,7 +1273,9 @@
                 && Number.isFinite(state.exploration) && Number.isFinite(state.power)
                 && Array.isArray(state.inventory)
                 && state.inventory.every(item => item && typeof item.id === 'string'
-                    && (item.id !== ROYAL_SHIELD.id || item.upgradeLevel === undefined || item.upgradeLevel === 0))
+                    && (item.id !== ROYAL_SHIELD.id || item.upgradeLevel === undefined || item.upgradeLevel === 0)
+                    && (item.id !== CRIMSON_FLASK.id || item.quantity === undefined
+                        || (Number.isInteger(item.quantity) && item.quantity >= 0)))
                 && (state.equippedWeapon == null || (typeof state.equippedWeapon.id === 'string'
                     && state.inventory.some(item => item.id === state.equippedWeapon.id))))) return false;
             if (state.saveVersion === undefined) return true;
@@ -1292,6 +1360,7 @@
                         html += `<button class="equip-btn ${isEquipped ? 'equipped' : ''}" onclick="window.equipItem('${item.id}', event)">${isEquipped ? '[已裝備]' : '[裝備]'}</button>`;
                     }
                     
+                    if (item.id === CRIMSON_FLASK.id) html += `<span class="item-quantity"> ×${item.quantity}</span>`;
                     html += '</li>';
                 });
             }
@@ -1324,6 +1393,10 @@
             html += `<div class="item-detail-name ${selectedItem.isWeapon ? 'weapon-name' : 'relic-name'}">${selectedItem.name}</div>`;
             html += `<div class="item-detail-desc">${selectedItem.desc}</div>`;
             
+            if (selectedItem.id === CRIMSON_FLASK.id) {
+                html += `<div class="item-detail-desc">數量：${selectedItem.quantity}/${FLASK_CAPACITY}。未來每瓶恢復 35 HP，使用會消耗一回合；在賜福休息補充至 3 瓶。目前僅供查看，無法使用。</div>`;
+            }
+
             if (selectedItem.isUnread && selectedItem.memoryText
                 && !hasCompletedEvent('memory:' + selectedItem.id)) {
                 completeEvent('memory:' + selectedItem.id);
@@ -1385,7 +1458,8 @@
         function getQuickEquipment() {
             const weapon = gameState.inventory.find(item => item.isWeapon
                 && item.id === gameState.equippedWeapon?.id) || null;
-            const consumable = gameState.inventory.find(item => item.isConsumable === true
+            const consumable = gameState.inventory.find(item => item.id === CRIMSON_FLASK.id)
+                || gameState.inventory.find(item => item.isConsumable === true
                 && Number.isInteger(item.quantity ?? 1) && (item.quantity ?? 1) > 0) || null;
             const shield = gameState.inventory.find(item => item.id === ROYAL_SHIELD.id) || null;
             return { weapon, consumable, shield };
@@ -1411,7 +1485,7 @@
             document.getElementById('shield-info-description').textContent = shield ? ROYAL_SHIELD.desc
                 : '尚未取得。擊敗守靈犬後，可在深淵長廊調查守衛遺骸。';
             document.getElementById('shield-info-effect').textContent = shield
-                ? `強化 +${shield.upgradeLevel ?? 0}：防禦減傷 ${SHIELD_DEFENSE_BY_LEVEL[shield.upgradeLevel ?? 0]}%。僅適用於未來主動防禦的回合，目前不影響武力判定。` : '';
+                ? `強化等級 +${shield.upgradeLevel ?? 0}。主動防禦時減傷 ${SHIELD_DEFENSE_BY_LEVEL[shield.upgradeLevel ?? 0]}%。未來可強化。\n僅適用於未來主動防禦的回合，目前不影響武力判定。` : '';
         }
 
         function openQuickInventory(category) {
@@ -1424,11 +1498,14 @@
         document.getElementById('quick-shield').addEventListener('click', () => {
             updateQuickEquipment();
             const info = document.getElementById('shield-info');
-            info.hidden = !info.hidden;
-            document.getElementById('quick-shield').setAttribute('aria-expanded', String(!info.hidden));
+            if (!info.open) info.showModal();
+            document.getElementById('quick-shield').setAttribute('aria-expanded', 'true');
+        });
+        document.getElementById('shield-info').addEventListener('close', () => {
+            document.getElementById('quick-shield').setAttribute('aria-expanded', 'false');
         });
         document.getElementById('close-shield-info').addEventListener('click', () => {
-            document.getElementById('shield-info').hidden = true;
+            document.getElementById('shield-info').close();
             document.getElementById('quick-shield').setAttribute('aria-expanded', 'false');
             document.getElementById('quick-shield').focus();
         });
@@ -1485,10 +1562,12 @@
                 maybeShowNodeTutorials(node, acquiredItem);
 
                 if (node.isGrace) {
+                    restoreFlaskState(gameState, true);
                     if (saveGame()) showToast('已發現賜福，進度已儲存');
                 }
             }
 
+            maybeShowItemTutorials();
             updateQuickEquipment();
             // Continue resumes this scene; only entering a grace changes the respawn point.
             if (restore || !node.isGrace) saveGame();
