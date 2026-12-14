@@ -51,6 +51,7 @@ const server = http.createServer((req, res) => {
             await click('開始遊戲');
             await page.locator('#continue-btn').click();
             await page.waitForTimeout(1400);
+            await page.evaluate(() => { while (tutorialVisible) closeTutorial(); });
         };
 
         await page.goto('http://127.0.0.1:3101/futrdcu/');

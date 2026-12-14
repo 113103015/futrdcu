@@ -32,6 +32,7 @@ const server = http.createServer((req, res) => {
             await click('開始遊戲');
             await page.locator('#continue-btn').click();
             await page.waitForTimeout(1400);
+            await page.evaluate(() => { while (tutorialVisible) closeTutorial(); });
         };
         const claim = () => page.getByRole('button', { name: '調查守衛遺骸', exact: true });
         const quickShield = page.locator('#quick-shield');
@@ -42,7 +43,7 @@ const server = http.createServer((req, res) => {
         await quickShield.click();
         assert.match(await page.locator('#shield-info').innerText(), /尚未取得/);
         assert.equal(shieldCount(await state()), 0);
-        await click('收起資訊');
+        await click('關閉資訊');
         for (const [selector, category] of [['#quick-weapon', 'weapon'], ['#quick-consumable', 'item']]) {
             const before = await state();
             await page.locator(selector).click();
@@ -110,9 +111,10 @@ const server = http.createServer((req, res) => {
             await page.setViewportSize({ width, height: 900 });
             assert.equal(await page.evaluate(() => {
                 const info = document.querySelector('#shield-info').getBoundingClientRect();
-                const text = document.querySelector('#text-display').getBoundingClientRect();
-                const overlap = info.left < text.right && info.right > text.left && info.top < text.bottom && info.bottom > text.top;
-                return !overlap && document.documentElement.scrollWidth <= innerWidth;
+                return document.querySelector('#shield-info').open
+                    && Math.abs((info.left + info.right) / 2 - innerWidth / 2) < 2
+                    && info.left >= 0 && info.right <= innerWidth
+                    && document.documentElement.scrollWidth <= innerWidth;
             }), true);
         }
         await page.setViewportSize({ width: 1280, height: 900 });
@@ -121,14 +123,14 @@ const server = http.createServer((req, res) => {
             await page.waitForTimeout(1100);
             await page.screenshot({ path: process.env.SHIELD_SCREENSHOT, fullPage: true });
         }
-        await click('收起資訊');
+        await click('關閉資訊');
         await click('返回賜福點');
         await continueUI();
         assert.equal(shieldCount(await state()), 1);
         await click('走向深淵長廊');
         assert.equal(await claim().count(), 0);
         assert.match(await quickShield.innerText(), /30%/);
-        console.log('PASS compact inline shield info does not cover story; return to grace / reload keeps ownership');
+        console.log('PASS centered shield dialog fits viewport and closes; return to grace / reload keeps ownership');
 
         for (const legacy of [false, true]) {
             const original = JSON.parse(JSON.stringify(oldVictory));
