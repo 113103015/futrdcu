@@ -580,18 +580,34 @@
         .status-bar { flex-wrap: wrap; gap: 12px; }
         .status-left { min-width: 0; flex: 1; }
         .health-status { order: 3; flex-basis: 100%; min-width: 130px; }
-        .health-status progress { width: 100%; height: 10px; accent-color: #a13f38; }
-        #combat-panel { width: 100%; padding: 20px; border: 1px solid #b89650; background: #151515; }
+        .health-status progress { width: 100%; height: 10px; accent-color: #518963; }
+        #combat-panel { width: 100%; padding: 16px; border: 1px solid #b89650; background: #151515; }
         #combat-panel[hidden], .choices-container[hidden] { display: none; }
         .in-combat .toast { position: relative; left: auto; bottom: auto; transform: none; margin-top: 12px; }
         .in-combat .toast:not(.visible) { display: none; }
-        #combat-panel h2 { color: #b89650; margin-bottom: 12px; font-size: 22px; }
-        #enemy-health { width: 100%; accent-color: #a13f38; }
-        #combat-summary, #enemy-intent { margin: 12px 0; line-height: 1.7; }
+        #combat-panel h2 { color: #b89650; margin-bottom: 6px; font-size: 22px; }
+        #enemy-health { width: 100%; accent-color: #a84646; }
+        #combat-summary, #enemy-intent { margin: 8px 0; line-height: 1.7; }
         #enemy-intent { color: #d7a06c; }
         .combat-actions { display: flex; gap: 10px; flex-wrap: wrap; }
         .combat-actions button { flex: 1 1 120px; padding: 12px; }
-        #combat-log { max-height: 180px; overflow-y: auto; margin-top: 16px; padding-left: 24px; line-height: 1.8; }
+        .in-combat #text-display { display: none; }
+        #player-health::-webkit-progress-value { background: #518963; }
+        #enemy-health::-webkit-progress-value { background: #a84646; }
+        #player-health::-moz-progress-bar { background: #518963; }
+        #enemy-health::-moz-progress-bar { background: #a84646; }
+        #combat-turn { margin: 8px 0; color: #b89650; font-weight: bold; }
+        #combat-intro { color: #aaa18d; font-size: 13px; }
+        #enemy-intent.heavy-warning { border-left: 3px solid #b89650; background: #292219; padding: 8px; color: #e1bd83; }
+        #combat-notice { color: #d4c3a3; margin: 8px 0; line-height: 1.7; }
+        #combat-notice:empty { display: none; }
+        .turn-card { padding: 10px 0; border-bottom: 1px solid #393326; line-height: 1.7; overflow-wrap: anywhere; }
+        .turn-card h4, #last-turn-title { color: #b89650; font-size: 15px; margin: 6px 0; }
+        #combat-log { max-height: 280px; overflow-y: auto; margin-top: 10px; padding-left: 24px; }
+        #combat-log[hidden] { display: none; }
+        #combat-history-toggle { margin-top: 10px; padding: 8px 12px; }
+        .battle-result-title { color: #b89650; font-size: 24px; margin-bottom: 8px; }
+
         .shield-info {
             margin: auto;
             width: min(500px, calc(100% - 40px));
@@ -738,13 +754,19 @@
         <section id="combat-panel" aria-labelledby="enemy-name" hidden>
             <h2 id="enemy-name">守靈犬</h2>
             <p id="enemy-hp"></p><progress id="enemy-health" max="80" value="80" aria-label="守靈犬生命值"></progress>
-            <p id="combat-summary"></p><p id="enemy-intent"></p>
+            <p id="combat-summary"></p>
+            <p id="combat-intro">守靈犬循環：普通攻擊 → 蓄力預告 → 蓄力重擊。</p>
+            <p id="combat-turn" aria-live="polite"></p><p id="enemy-intent"></p>
             <div class="combat-actions">
                 <button class="inventory-btn" id="combat-attack">普通攻擊</button>
                 <button class="inventory-btn" id="combat-defend">防禦</button>
                 <button class="inventory-btn" id="combat-heal">使用緋紅藥瓶</button>
             </div>
-            <ol id="combat-log" aria-live="polite" aria-label="戰鬥紀錄"></ol>
+            <p id="combat-notice" role="status"></p>
+            <h3 id="last-turn-title">上一回合摘要</h3>
+            <div id="last-turn-summary" aria-live="polite"></div>
+            <button type="button" class="inventory-btn" id="combat-history-toggle" aria-expanded="false" aria-controls="combat-log">查看完整戰鬥紀錄</button>
+            <ol id="combat-log" aria-label="最近十回合戰鬥紀錄" hidden></ol>
         </section>
     </div>
 
@@ -1591,6 +1613,29 @@
             explorationText.textContent = gameState.exploration + '%';
         }
 
+        // Presentation-only encounter history: no fields are added to gameState or saves.
+        function createTurnCard(entry, tag = 'div') {
+            const card = document.createElement(tag);
+            card.className = 'turn-card';
+            const title = document.createElement('h4'); title.textContent = `第 ${entry.number} 回合`;
+            const player = document.createElement('p'); player.textContent = '玩家：' + entry.player;
+            const enemy = document.createElement('p'); enemy.textContent = '敵人：' + entry.enemy;
+            card.append(title, player, enemy);
+            return card;
+        }
+
+        function recordCombatTurn(entry) {
+            combat.turns = [...(combat.turns || []), entry].slice(-10);
+            combat.turnNumber = entry.number + 1;
+            combat.log = combat.log.slice(-20);
+        }
+
+        document.getElementById('combat-history-toggle').addEventListener('click', () => {
+            if (!combat) return;
+            combat.historyOpen = !combat.historyOpen;
+            renderCombat();
+        });
+
         function renderCombat() {
             if (!combat || !gameState.battle) return;
             document.getElementById('gameUI').classList.add('in-combat');
@@ -1601,9 +1646,21 @@
             const flask = gameState.inventory.find(item => item.id === CRIMSON_FLASK.id);
             document.getElementById('combat-summary').textContent = `玩家 HP ${gameState.hp}/${MAX_HP} · 武器：${gameState.equippedWeapon?.name || '徒手'} · 攻擊 ${8 + getTotalPower()} · 藥瓶 ${flask?.quantity || 0}`;
             document.getElementById('enemy-intent').textContent = ['下一次敵人行動：普通攻擊 12 傷害。', '下一次敵人行動：蓄力預告，不造成傷害。', '守靈犬正在蓄力！下一次敵人行動必定重擊，30 傷害。'][gameState.battle.enemyPhase];
+            document.getElementById('enemy-intent').classList.toggle('heavy-warning', gameState.battle.enemyPhase === 2);
+            const turn = combat.turnNumber || 1;
+            document.getElementById('combat-turn').textContent = `第 ${combat.locked ? Math.max(1, turn - 1) : turn} 回合｜${combat.locked ? '行動結算中' : '請選擇行動（玩家階段）'}`;
+            document.getElementById('combat-notice').textContent = combat.notice || (!flask || flask.quantity === 0 ? '緋紅藥瓶已耗盡，請返回賜福補充' : '');
+            const turns = combat.turns || [];
+            const summary = document.getElementById('last-turn-summary');
+            summary.replaceChildren();
+            if (turns.length) summary.appendChild(createTurnCard(turns.at(-1)));
+            else summary.textContent = '尚未行動。請依敵人預告選擇行動。';
             const log = document.getElementById('combat-log');
-            log.replaceChildren(...combat.log.slice(-10).map(message => { const li = document.createElement('li'); li.textContent = message; return li; }));
-            log.scrollTop = log.scrollHeight;
+            log.replaceChildren(...turns.map(entry => createTurnCard(entry, 'li')));
+            log.hidden = !combat.historyOpen;
+            const toggle = document.getElementById('combat-history-toggle');
+            toggle.textContent = combat.historyOpen ? '收起完整紀錄' : '查看完整戰鬥紀錄';
+            toggle.setAttribute('aria-expanded', String(!!combat.historyOpen));
             const encounter = combat;
             for (const action of ['attack', 'defend', 'heal']) {
                 const button = document.getElementById('combat-' + action);
@@ -1634,35 +1691,49 @@
                 || !['attack', 'defend', 'heal'].includes(action)) return false;
             const flask = gameState.inventory.find(item => item.id === CRIMSON_FLASK.id);
             if (action === 'heal' && (!flask || flask.quantity <= 0 || gameState.hp === MAX_HP)) {
-                showToast(gameState.hp === MAX_HP ? 'HP 已滿，沒有消耗藥瓶' : '沒有可用的緋紅藥瓶');
+                combat.notice = gameState.hp === MAX_HP ? '生命值已滿，無須使用藥瓶' : '緋紅藥瓶已耗盡，請返回賜福補充';
+                renderCombat();
                 return false;
             }
             combat.locked = true;
+            combat.notice = '';
+            const entry = { number: combat.turnNumber || 1, player: '', enemy: '' };
             if (action === 'attack') {
                 const damage = 8 + getTotalPower();
                 combat.enemyHp = Math.max(0, combat.enemyHp - damage);
                 combat.log.push(`普通攻擊造成 ${damage} 傷害。`);
             } else if (action === 'heal') {
+                const beforeHp = gameState.hp;
                 const healed = Math.min(35, MAX_HP - gameState.hp);
                 gameState.hp += healed;
                 flask.quantity--;
-                combat.log.push(`使用緋紅藥瓶恢復 ${healed} HP，消耗一回合。`);
+                combat.notice = `已使用緋紅藥瓶，恢復 ${healed} HP（${beforeHp} → ${gameState.hp}），剩餘 ${flask.quantity} 瓶。`;
+                combat.log.push(combat.notice);
             } else combat.log.push('你選擇防禦，減傷只在本回合生效。');
+            entry.player = combat.log.at(-1);
             if (combat.enemyHp === 0) {
+                entry.enemy = '守靈犬已被擊敗，未能反擊。';
+                recordCombatTurn(entry);
                 combatResult = combat.log.at(-1) + '\n守靈犬已被擊敗！敵人無法反擊。';
                 showToast(combatResult);
                 renderNode('win');
                 return true;
             }
             const phase = gameState.battle.enemyPhase;
-            if (phase === 1) combat.log.push('守靈犬正在蓄力，本次不造成傷害！下次必定發動重擊，請準備防禦。');
+            if (phase === 1) {
+                combat.log.push('守靈犬正在蓄力，本次不造成傷害！下次必定發動重擊，請準備防禦。');
+                if (action === 'defend') entry.player = '防禦：本回合敵人蓄力，減少 0 傷害。';
+            }
             else {
                 const shield = getQuickEquipment().shield;
                 const reduction = action === 'defend' ? (shield ? SHIELD_DEFENSE_BY_LEVEL[shield.upgradeLevel ?? 0] / 100 : 0.15) : 0;
                 const damage = Math.max(0, Math.round((phase === 2 ? 30 : 12) * (1 - reduction)));
                 gameState.hp = Math.max(0, gameState.hp - damage);
+                if (action === 'defend') entry.player = `防禦：減少 ${(phase === 2 ? 30 : 12) - damage} 傷害（減傷 ${Math.round(reduction * 100)}%）。`;
                 combat.log.push(`守靈犬${phase === 2 ? '蓄力重擊' : '普通攻擊'}造成 ${damage} 傷害${action === 'defend' ? `（減傷 ${Math.round(reduction * 100)}%）` : ''}。`);
             }
+            entry.enemy = combat.log.at(-1);
+            recordCombatTurn(entry);
             gameState.battle.enemyPhase = (phase + 1) % 3;
             if (gameState.hp === 0) {
                 combatResult = combat.log.slice(-2).join('\n') + '\nHP 歸零。';
@@ -1679,7 +1750,7 @@
 
         function renderNode(nodeId, options) {
             // Guard the victory route too, including stale combat callbacks.
-            if (nodeId === 'win' && hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)) {
+            if (nodeId === 'win' && hasCompletedEvent(GUARDIAN_DEFEATED_EVENT) && !options?.restore) {
                 nodeId = 'corridor';
                 options = { restore: true };
             }
@@ -1767,6 +1838,16 @@
                 }
 
                 textDisplay.innerHTML = node.text;
+                if (nodeId === 'win' || nodeId === 'death') {
+                    const title = document.createElement('h2');
+                    title.className = 'battle-result-title';
+                    title.textContent = nodeId === 'win' ? '勝利｜守靈犬已被擊敗' : '你已死亡';
+                    const result = document.createElement('p');
+                    result.textContent = nodeId === 'win'
+                        ? (hasItem('gate_key') ? '地下室鑰匙已取得。按下方按鈕繼續探索。' : '擊敗紀錄已保留。按下方按鈕繼續探索。')
+                        : '你已死亡，將返回最後的賜福。請按下方按鈕復活。';
+                    textDisplay.prepend(title, result);
+                }
                 if (combatResult && (nodeId === 'win' || nodeId === 'death')) {
                     const result = document.createElement('p');
                     result.style.whiteSpace = 'pre-line';
