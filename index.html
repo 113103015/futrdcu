@@ -531,6 +531,73 @@
             pointer-events: auto;
         }
 
+        /* Reserve a real column for equipment so it never covers the story. */
+        #gameUI { max-width: 1000px; }
+        #gameUI > .status-bar, #gameUI > .exploration-bar { align-self: flex-start; }
+        .play-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 800px) 180px;
+            gap: 20px;
+            width: 100%;
+            align-items: start;
+        }
+        .quick-equipment {
+            display: grid;
+            gap: 12px;
+            position: sticky;
+            top: 20px;
+        }
+        .quick-equipment h2 { color: #b89650; font-size: 15px; letter-spacing: 2px; }
+        .quick-slot {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 7px;
+            width: 100%;
+            min-width: 0;
+            min-height: 138px;
+            padding: 14px 10px;
+            border: 1px solid #b89650;
+            border-radius: 4px;
+            background: #151515;
+            color: #d4c3a3;
+            font: inherit;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+        .quick-slot:enabled { cursor: pointer; }
+        .quick-slot:enabled:hover { background: #242019; }
+        .quick-slot:focus-visible, #quick-info-dialog button:focus-visible {
+            outline: 2px solid #d4c3a3;
+            outline-offset: 3px;
+        }
+        .quick-slot:disabled { border-color: #51452f; color: #a59c8c; }
+        .quick-slot svg { width: 28px; height: 28px; color: #b89650; flex-shrink: 0; }
+        .quick-slot-label { color: #b89650; font-size: 13px; }
+        .quick-slot-name { font-size: 15px; }
+        .quick-slot-state { font-size: 12px; }
+        #quick-info-dialog {
+            margin: auto;
+            width: min(420px, calc(100% - 40px));
+            padding: 24px;
+            border: 1px solid #b89650;
+            border-radius: 4px;
+            background: #151515;
+            color: #d4c3a3;
+            line-height: 1.8;
+        }
+        #quick-info-dialog::backdrop { background: rgba(0, 0, 0, 0.8); }
+        #quick-info-dialog h2 { color: #b89650; font-size: 20px; margin-bottom: 12px; }
+        #quick-info-dialog p { white-space: pre-line; overflow-wrap: anywhere; }
+        #quick-info-dialog form { margin-top: 20px; }
+        #quick-info-dialog button { width: 100%; }
+        @media (max-width: 900px) {
+            .play-layout { grid-template-columns: minmax(0, 1fr); }
+            .quick-equipment { position: static; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .quick-equipment h2 { grid-column: 1 / -1; }
+            .quick-slot { padding: 12px 6px; }
+        }
+
         #tutorialModal {
             position: fixed;
             top: 0;
@@ -641,6 +708,7 @@
         </div>
     </div>
 
+    <div class="play-layout">
     <div class="game-container">
         <div class="image-container" id="image-container">
             <img id="scene-image" src="" alt="場景圖片">
@@ -648,6 +716,29 @@
         </div>
         <div class="text-display" id="text-display"></div>
         <div class="choices-container" id="choices-container"></div>
+    </div>
+
+    <aside class="quick-equipment" aria-labelledby="quick-equipment-title">
+        <h2 id="quick-equipment-title">快捷裝備</h2>
+        <button type="button" class="quick-slot" id="quick-weapon" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M14 3h7v7L9 19l-4-4L14 3ZM4 12l8 8M3 21l4-4"/></svg>
+            <span class="quick-slot-label">武器</span>
+            <span class="quick-slot-name">空格</span>
+            <span class="quick-slot-state">未裝備</span>
+        </button>
+        <button type="button" class="quick-slot" id="quick-consumable" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 3h6M10 3v6c-7 5-6 12 2 12s9-7 2-12V3M7 14h10"/></svg>
+            <span class="quick-slot-label">快捷道具</span>
+            <span class="quick-slot-name">空格</span>
+            <span class="quick-slot-state">未取得消耗品</span>
+        </button>
+        <button type="button" class="quick-slot" id="quick-shield" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m12 2 8 3v6c0 5-4 8-8 11-4-3-8-6-8-11V5l8-3ZM12 6v11M7 10h10"/></svg>
+            <span class="quick-slot-label">盾牌</span>
+            <span class="quick-slot-name">未取得</span>
+            <span class="quick-slot-state" id="quick-shield-level">強化等級：—</span>
+        </button>
+    </aside>
     </div>
 
     <div class="modal-overlay" id="inventory-modal">
@@ -659,6 +750,13 @@
 
     <div class="toast" id="toast"></div>
     </div>
+
+    <dialog id="quick-info-dialog" aria-labelledby="quick-info-title" aria-describedby="quick-info-description quick-info-status">
+        <h2 id="quick-info-title"></h2>
+        <p id="quick-info-description"></p>
+        <p id="quick-info-status"></p>
+        <form method="dialog"><button class="inventory-btn">關閉資訊</button></form>
+    </dialog>
 
     <div id="tutorialModal" role="dialog" aria-modal="true" aria-labelledby="tutorial-title" aria-describedby="tutorial-text">
         <div class="tutorial-content">
@@ -855,6 +953,7 @@
             tutorialQueue.length = 0;
             closeTutorial();
             clearTimeout(renderTimer);
+            updateQuickEquipment();
         }
 
         let gameStarted = false;
@@ -1094,6 +1193,7 @@
             gameState.hasSeenWeaponTutorial = savedState.hasSeenWeaponTutorial === true;
             gameState.hasSeenGraceTutorial = savedState.hasSeenGraceTutorial === true;
             sessionHasCheckpoint = true;
+            updateQuickEquipment();
             return true;
         }
 
@@ -1225,7 +1325,7 @@
         window.equipItem = function(itemId, event) {
             event.stopPropagation();
             const item = gameState.inventory.find(i => i.id === itemId);
-            if (!item) return;
+            if (!item || !item.isWeapon) return;
             
             const isEquipped = gameState.equippedWeapon && gameState.equippedWeapon.id === itemId;
             
@@ -1247,7 +1347,45 @@
 
         window.closeInventory = closeInventory;
 
+        // Derived from inventory, so old saves need no new fields or migration.
+        function getQuickEquipment() {
+            const weapon = gameState.inventory.find(item => item.isWeapon
+                && item.id === gameState.equippedWeapon?.id) || null;
+            const consumable = gameState.inventory.find(item => item.isConsumable === true
+                && Number.isInteger(item.quantity ?? 1) && (item.quantity ?? 1) > 0) || null;
+            return { weapon, consumable };
+        }
+
+        function updateQuickEquipment() {
+            const { weapon, consumable } = getQuickEquipment();
+            for (const [slot, item, emptyState] of [
+                ['weapon', weapon, '未裝備'], ['consumable', consumable, '未取得消耗品']
+            ]) {
+                const button = document.getElementById('quick-' + slot);
+                button.disabled = !item;
+                button.querySelector('.quick-slot-name').textContent = item ? item.name : '空格';
+                button.querySelector('.quick-slot-state').textContent = item
+                    ? (slot === 'weapon' ? '已裝備 · 查看資訊' : `數量：${item.quantity ?? 1} · 查看資訊`)
+                    : emptyState;
+            }
+        }
+
+        function showQuickEquipmentInfo(slot) {
+            // Resolve again at click time; never equip or reveal memory rewards here.
+            const item = getQuickEquipment()[slot];
+            if (!item) return;
+            document.getElementById('quick-info-title').textContent = item.name;
+            document.getElementById('quick-info-description').textContent = item.desc || '暫無物品說明。';
+            document.getElementById('quick-info-status').textContent = slot === 'consumable'
+                ? `數量：${item.quantity ?? 1}。僅查看資訊，不會消耗物品。` : '目前裝備中的武器。';
+            document.getElementById('quick-info-dialog').showModal();
+        }
+
+        document.getElementById('quick-weapon').addEventListener('click', () => showQuickEquipmentInfo('weapon'));
+        document.getElementById('quick-consumable').addEventListener('click', () => showQuickEquipmentInfo('consumable'));
+
         function updatePowerDisplay() {
+            updateQuickEquipment();
             const powerText = document.getElementById('power-text');
             const totalPower = getTotalPower();
             if (gameState.equippedWeapon) {
@@ -1302,6 +1440,7 @@
                 }
             }
 
+            updateQuickEquipment();
             // Continue resumes this scene; only entering a grace changes the respawn point.
             if (restore || !node.isGrace) saveGame();
 
