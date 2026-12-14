@@ -567,7 +567,7 @@
         }
         .quick-slot:enabled { cursor: pointer; }
         .quick-slot:enabled:hover { background: #242019; }
-        .quick-slot:focus-visible, #quick-info-dialog button:focus-visible {
+        .quick-slot:focus-visible {
             outline: 2px solid #d4c3a3;
             outline-offset: 3px;
         }
@@ -576,25 +576,21 @@
         .quick-slot-label { color: #b89650; font-size: 13px; }
         .quick-slot-name { font-size: 15px; }
         .quick-slot-state { font-size: 12px; }
-        #quick-info-dialog {
-            margin: auto;
-            width: min(420px, calc(100% - 40px));
-            padding: 24px;
-            border: 1px solid #b89650;
-            border-radius: 4px;
+        .quick-slot-state { white-space: pre-line; }
+        .shield-info {
+            border: 1px solid #51452f;
+            padding: 12px;
             background: #151515;
-            color: #d4c3a3;
-            line-height: 1.8;
+            line-height: 1.7;
+            overflow-wrap: anywhere;
         }
-        #quick-info-dialog::backdrop { background: rgba(0, 0, 0, 0.8); }
-        #quick-info-dialog h2 { color: #b89650; font-size: 20px; margin-bottom: 12px; }
-        #quick-info-dialog p { white-space: pre-line; overflow-wrap: anywhere; }
-        #quick-info-dialog form { margin-top: 20px; }
-        #quick-info-dialog button { width: 100%; }
+        .shield-info h3 { color: #b89650; font-size: 15px; }
+        .shield-info p { font-size: 13px; margin: 8px 0; }
+        .shield-info button { width: 100%; padding: 6px; }
         @media (max-width: 900px) {
             .play-layout { grid-template-columns: minmax(0, 1fr); }
             .quick-equipment { position: static; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-            .quick-equipment h2 { grid-column: 1 / -1; }
+            .quick-equipment h2, .shield-info { grid-column: 1 / -1; }
             .quick-slot { padding: 12px 6px; }
         }
 
@@ -720,24 +716,30 @@
 
     <aside class="quick-equipment" aria-labelledby="quick-equipment-title">
         <h2 id="quick-equipment-title">快捷裝備</h2>
-        <button type="button" class="quick-slot" id="quick-weapon" disabled>
+        <button type="button" class="quick-slot" id="quick-weapon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M14 3h7v7L9 19l-4-4L14 3ZM4 12l8 8M3 21l4-4"/></svg>
             <span class="quick-slot-label">武器</span>
             <span class="quick-slot-name">空格</span>
             <span class="quick-slot-state">未裝備</span>
         </button>
-        <button type="button" class="quick-slot" id="quick-consumable" disabled>
+        <button type="button" class="quick-slot" id="quick-consumable">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 3h6M10 3v6c-7 5-6 12 2 12s9-7 2-12V3M7 14h10"/></svg>
             <span class="quick-slot-label">快捷道具</span>
             <span class="quick-slot-name">空格</span>
             <span class="quick-slot-state">未取得消耗品</span>
         </button>
-        <button type="button" class="quick-slot" id="quick-shield" disabled>
+        <button type="button" class="quick-slot" id="quick-shield" aria-expanded="false" aria-controls="shield-info">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m12 2 8 3v6c0 5-4 8-8 11-4-3-8-6-8-11V5l8-3ZM12 6v11M7 10h10"/></svg>
             <span class="quick-slot-label">盾牌</span>
             <span class="quick-slot-name">未取得</span>
             <span class="quick-slot-state" id="quick-shield-level">強化等級：—</span>
         </button>
+        <section class="shield-info" id="shield-info" aria-labelledby="shield-info-title" hidden>
+            <h3 id="shield-info-title">舊王城之盾</h3>
+            <p id="shield-info-description"></p>
+            <p id="shield-info-effect"></p>
+            <button type="button" class="inventory-btn" id="close-shield-info">收起資訊</button>
+        </section>
     </aside>
     </div>
 
@@ -751,13 +753,6 @@
     <div class="toast" id="toast"></div>
     </div>
 
-    <dialog id="quick-info-dialog" aria-labelledby="quick-info-title" aria-describedby="quick-info-description quick-info-status">
-        <h2 id="quick-info-title"></h2>
-        <p id="quick-info-description"></p>
-        <p id="quick-info-status"></p>
-        <form method="dialog"><button class="inventory-btn">關閉資訊</button></form>
-    </dialog>
-
     <div id="tutorialModal" role="dialog" aria-modal="true" aria-labelledby="tutorial-title" aria-describedby="tutorial-text">
         <div class="tutorial-content">
             <div class="tutorial-title" id="tutorial-title">系統提示</div>
@@ -768,6 +763,14 @@
 
     <script>
         const GUARDIAN_DEFEATED_EVENT = 'boss:guardian_hound:defeated';
+        const SHIELD_ACQUIRED_EVENT = 'item:old_royal_shield:acquired';
+        // Reserved for future upgrades; no upgrade action or combat modifier exists yet.
+        const SHIELD_DEFENSE_BY_LEVEL = Object.freeze([30, 45, 60]);
+        const ROYAL_SHIELD = Object.freeze({
+            id: 'old_royal_shield', name: '舊王城之盾',
+            desc: '一面佈滿刀痕與裂紋的古老鐵盾，中央仍保留著模糊的王室徽記。儘管早已失去昔日的光澤，卻仍足以抵擋一般攻擊。',
+            isWeapon: false, isShield: true, isUnread: false, upgradeLevel: 0
+        });
         const SAVE_VERSION = 2;
         const SAVE_KEY = 'eldenRingGameSaveV2';
         const LEGACY_SAVE_KEY = 'eldenRingGameSave';
@@ -861,6 +864,7 @@
                     text: '深淵長廊一片寂靜。守靈犬已不復存在，石板上只剩乾涸的黑血與戰鬥留下的痕跡。通往青銅大門的道路已經暢通。',
                     image: null,
                     choices: [
+                        { text: '調查守衛遺骸', action: 'claimShield' },
                         { text: '返回賜福點', nextId: 'grace_1' }
                     ]
                 },
@@ -953,6 +957,8 @@
             tutorialQueue.length = 0;
             closeTutorial();
             clearTimeout(renderTimer);
+            document.getElementById('shield-info').hidden = true;
+            document.getElementById('quick-shield').setAttribute('aria-expanded', 'false');
             updateQuickEquipment();
         }
 
@@ -1059,7 +1065,9 @@
                 if (!isValidSave(data)) return null;
                 if (current !== null && data.saveVersion !== SAVE_VERSION) return null;
                 if (data.saveVersion === SAVE_VERSION) {
-                    if (restoreGuardianEvent(data) && !writeSave(data)) return null;
+                    const bossChanged = restoreGuardianEvent(data);
+                    const shieldChanged = restoreRoyalShieldState(data);
+                    if ((bossChanged || shieldChanged) && !writeSave(data)) return null;
                     return data;
                 }
                 // A backup must succeed before migration can write anything.
@@ -1083,6 +1091,7 @@
                     }
                 }
                 restoreGuardianEvent(migrated);
+                restoreRoyalShieldState(migrated);
                 if (!writeSave(migrated)) return null;
                 return migrated;
             } catch (error) {
@@ -1099,6 +1108,30 @@
                 return true;
             }
             return false;
+        }
+
+        // Optional item metadata keeps V2 and pre-shield saves compatible.
+        function restoreRoyalShieldState(state) {
+            const shield = state.inventory.find(item => item.id === ROYAL_SHIELD.id);
+            if (!shield) return false;
+            let changed = false;
+            if (shield.upgradeLevel === undefined) { shield.upgradeLevel = 0; changed = true; }
+            if (!state.completedEvents.includes(SHIELD_ACQUIRED_EVENT)) {
+                state.completedEvents.push(SHIELD_ACQUIRED_EVENT);
+                changed = true;
+            }
+            return changed;
+        }
+
+        function acquireRoyalShield() {
+            if (gameState.currentNode !== 'corridor' || !hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)
+                || hasCompletedEvent(SHIELD_ACQUIRED_EVENT) || hasItem(ROYAL_SHIELD.id)) return false;
+            completeEvent(SHIELD_ACQUIRED_EVENT);
+            gameState.inventory.push({ ...ROYAL_SHIELD });
+            saveGame();
+            updateQuickEquipment();
+            showToast('獲得道具：' + ROYAL_SHIELD.name, false, ROYAL_SHIELD);
+            return true;
         }
 
         function writeSave(state) {
@@ -1173,7 +1206,8 @@
                 && Object.hasOwn(storyTree, state.currentNode)
                 && Number.isFinite(state.exploration) && Number.isFinite(state.power)
                 && Array.isArray(state.inventory)
-                && state.inventory.every(item => item && typeof item.id === 'string')
+                && state.inventory.every(item => item && typeof item.id === 'string'
+                    && (item.id !== ROYAL_SHIELD.id || item.upgradeLevel === undefined || item.upgradeLevel === 0))
                 && (state.equippedWeapon == null || (typeof state.equippedWeapon.id === 'string'
                     && state.inventory.some(item => item.id === state.equippedWeapon.id))))) return false;
             if (state.saveVersion === undefined) return true;
@@ -1353,36 +1387,51 @@
                 && item.id === gameState.equippedWeapon?.id) || null;
             const consumable = gameState.inventory.find(item => item.isConsumable === true
                 && Number.isInteger(item.quantity ?? 1) && (item.quantity ?? 1) > 0) || null;
-            return { weapon, consumable };
+            const shield = gameState.inventory.find(item => item.id === ROYAL_SHIELD.id) || null;
+            return { weapon, consumable, shield };
         }
 
         function updateQuickEquipment() {
-            const { weapon, consumable } = getQuickEquipment();
+            const { weapon, consumable, shield } = getQuickEquipment();
             for (const [slot, item, emptyState] of [
-                ['weapon', weapon, '未裝備'], ['consumable', consumable, '未取得消耗品']
+                ['weapon', weapon, '未裝備 · 開啟武器庫'], ['consumable', consumable, '未取得消耗品 · 開啟道具庫']
             ]) {
                 const button = document.getElementById('quick-' + slot);
-                button.disabled = !item;
+                button.disabled = false;
                 button.querySelector('.quick-slot-name').textContent = item ? item.name : '空格';
                 button.querySelector('.quick-slot-state').textContent = item
-                    ? (slot === 'weapon' ? '已裝備 · 查看資訊' : `數量：${item.quantity ?? 1} · 查看資訊`)
+                    ? (slot === 'weapon' ? '已裝備 · 開啟武器庫' : `數量：${item.quantity ?? 1} · 開啟道具庫`)
                     : emptyState;
             }
+            const shieldButton = document.getElementById('quick-shield');
+            shieldButton.querySelector('.quick-slot-name').textContent = shield ? shield.name : '未取得';
+            shieldButton.querySelector('.quick-slot-state').textContent = shield
+                ? `已取得 · 強化 +${shield.upgradeLevel ?? 0}\n防禦減傷 ${SHIELD_DEFENSE_BY_LEVEL[shield.upgradeLevel ?? 0]}%（未啟用）`
+                : '強化等級：— · 查看資訊';
+            document.getElementById('shield-info-description').textContent = shield ? ROYAL_SHIELD.desc
+                : '尚未取得。擊敗守靈犬後，可在深淵長廊調查守衛遺骸。';
+            document.getElementById('shield-info-effect').textContent = shield
+                ? `強化 +${shield.upgradeLevel ?? 0}：防禦減傷 ${SHIELD_DEFENSE_BY_LEVEL[shield.upgradeLevel ?? 0]}%。僅適用於未來主動防禦的回合，目前不影響武力判定。` : '';
         }
 
-        function showQuickEquipmentInfo(slot) {
-            // Resolve again at click time; never equip or reveal memory rewards here.
-            const item = getQuickEquipment()[slot];
-            if (!item) return;
-            document.getElementById('quick-info-title').textContent = item.name;
-            document.getElementById('quick-info-description').textContent = item.desc || '暫無物品說明。';
-            document.getElementById('quick-info-status').textContent = slot === 'consumable'
-                ? `數量：${item.quantity ?? 1}。僅查看資訊，不會消耗物品。` : '目前裝備中的武器。';
-            document.getElementById('quick-info-dialog').showModal();
+        function openQuickInventory(category) {
+            openInventory();
+            window.goToList(category);
         }
 
-        document.getElementById('quick-weapon').addEventListener('click', () => showQuickEquipmentInfo('weapon'));
-        document.getElementById('quick-consumable').addEventListener('click', () => showQuickEquipmentInfo('consumable'));
+        document.getElementById('quick-weapon').addEventListener('click', () => openQuickInventory('weapon'));
+        document.getElementById('quick-consumable').addEventListener('click', () => openQuickInventory('item'));
+        document.getElementById('quick-shield').addEventListener('click', () => {
+            updateQuickEquipment();
+            const info = document.getElementById('shield-info');
+            info.hidden = !info.hidden;
+            document.getElementById('quick-shield').setAttribute('aria-expanded', String(!info.hidden));
+        });
+        document.getElementById('close-shield-info').addEventListener('click', () => {
+            document.getElementById('shield-info').hidden = true;
+            document.getElementById('quick-shield').setAttribute('aria-expanded', 'false');
+            document.getElementById('quick-shield').focus();
+        });
 
         function updatePowerDisplay() {
             updateQuickEquipment();
@@ -1489,6 +1538,8 @@
                 }
 
                 node.choices.forEach(choice => {
+                    if (choice.action === 'claimShield'
+                        && (hasCompletedEvent(SHIELD_ACQUIRED_EVENT) || hasItem(ROYAL_SHIELD.id))) return;
                     const btn = document.createElement('button');
                     btn.className = 'choice-btn';
                     
@@ -1503,7 +1554,11 @@
                         btn.textContent = choice.text;
                     }
                     
-                    if (choice.action === 'loadSave') {
+                    if (choice.action === 'claimShield') {
+                        btn.onclick = () => {
+                            if (acquireRoyalShield()) renderNode('corridor', { restore: true });
+                        };
+                    } else if (choice.action === 'loadSave') {
                         btn.onclick = () => {
                             respawnAtGrace();
                         };

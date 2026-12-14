@@ -34,15 +34,17 @@ const server = http.createServer((req, res) => {
         await page.locator('#new-game-btn').click();
         await page.waitForTimeout(1400);
         assert.equal(await page.locator('.quick-slot').count(), 3);
-        for (const slot of [weapon, consumable, shield]) assert.equal(await slot.isDisabled(), true);
+        for (const slot of [weapon, consumable, shield]) assert.equal(await slot.isDisabled(), false);
         assert.match(await weapon.innerText(), /空格/);
         assert.match(await shield.innerText(), /未取得/);
-        assert.equal(await page.evaluate(() => { showQuickEquipmentInfo('shield'); return document.querySelector('#quick-info-dialog').open; }), false);
+        await shield.click();
+        assert.match(await page.locator('#shield-info').innerText(), /尚未取得/);
+        await click('收起資訊');
         console.log('PASS new game: three slots, no invented weapon / consumable / shield');
 
         await click('起身，走向微光');
         await click('調查旁邊的屍體');
-        assert.equal(await weapon.isDisabled(), true);
+        assert.match(await weapon.innerText(), /空格/);
         await click('背包');
         await click('武器 (1)');
         await page.locator('.equip-btn').click();
@@ -51,12 +53,13 @@ const server = http.createServer((req, res) => {
         await click('關閉背包');
         const beforeInfo = await state();
         await weapon.click();
-        assert.equal(await page.locator('#quick-info-dialog').evaluate(d => d.open), true);
-        assert.match(await page.locator('#quick-info-title').innerText(), /生鏽的直劍/);
+        assert.equal(await page.locator('#inventory-modal').evaluate(d => d.classList.contains('active')), true);
+        assert.equal(await page.evaluate(() => selectedCategory), 'weapon');
+        assert.match(await page.locator('#inventory-content').innerText(), /生鏽的直劍/);
         assert.deepEqual(await state(), beforeInfo);
         assert.equal((await state()).inventory[0].isUnread, true);
-        await click('關閉資訊');
-        console.log('PASS inventory equip updates weapon immediately; quick info does not grant memory');
+        await click('關閉背包');
+        console.log('PASS inventory equip updates weapon immediately; quick category does not grant memory');
 
         await click('背包');
         await click('武器 (1)');
@@ -67,7 +70,7 @@ const server = http.createServer((req, res) => {
         assert.equal((await state()).power, 10);
         await click('返回列表');
         await page.locator('.equip-btn').click();
-        assert.equal(await weapon.isDisabled(), true);
+        assert.match(await weapon.innerText(), /空格/);
         await page.locator('.equip-btn').click();
         assert.equal(await weapon.isDisabled(), false);
         await click('返回分類');
@@ -81,8 +84,8 @@ const server = http.createServer((req, res) => {
         await page.waitForTimeout(1400);
         assert.deepEqual(await state(), saved);
         assert.match(await weapon.innerText(), /生鏽的直劍/);
-        assert.equal(await consumable.isDisabled(), true);
-        assert.equal(await shield.isDisabled(), true);
+        assert.match(await consumable.innerText(), /空格/);
+        assert.match(await shield.innerText(), /未取得/);
         console.log('PASS existing V2 format reloads without new save fields');
 
         // Test-only inventory fixtures: no new game item, reward or acquisition event is added.
@@ -115,8 +118,9 @@ const server = http.createServer((req, res) => {
         assert.match(await consumable.innerText(), /數量：3/);
         const beforeConsumableInfo = await state();
         await consumable.click();
-        assert.match(await page.locator('#quick-info-status').innerText(), /不會消耗/);
-        await click('關閉資訊');
+        assert.equal(await page.evaluate(() => selectedCategory), 'item');
+        assert.match(await page.locator('#inventory-content').innerText(), /測試藥劑/);
+        await click('關閉背包');
         assert.deepEqual(await state(), beforeConsumableInfo);
         await page.evaluate(() => { saveGame(); });
         await page.reload();
@@ -128,8 +132,8 @@ const server = http.createServer((req, res) => {
             gameState.inventory = gameState.inventory.filter(item => !item.isConsumable);
             updateQuickEquipment();
         });
-        assert.equal(await consumable.isDisabled(), true);
-        console.log('PASS first owned positive-quantity consumable, info-only, persisted quantity, empty fallback');
+        assert.match(await consumable.innerText(), /空格/);
+        console.log('PASS first owned positive-quantity consumable, category-only, persisted quantity, empty fallback');
 
         await page.evaluate(() => renderNode('grace_1'));
         await settle();
