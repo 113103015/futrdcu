@@ -137,6 +137,7 @@ const server = http.createServer((req, res) => {
                 }, { victorySave, legacy, currentNode });
                 await continueUI();
                 if (currentNode === 'grace_1') await click('走向深淵長廊');
+                else await click('返回深淵長廊');
                 await clearCorridor();
                 const restored = await state();
                 assert.equal(defeated(restored), true);

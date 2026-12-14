@@ -57,7 +57,7 @@ const server = http.createServer((req, res) => {
         await fixture(90, 0); await act('heal'); assert.equal((await state()).hp, 88); // capped heal then 12 damage
         await fixture(100, 0);
         const full = await state(); await act('heal'); assert.deepEqual(await state(), full);
-        assert.match(await page.locator('#toast').innerText(), /HP 已滿/);
+        assert.match(await page.locator('#combat-notice').innerText(), /生命值已滿/);
         await fixture(50, 0, 0);
         assert.equal(await page.locator('#combat-heal').isDisabled(), true);
         assert.equal(await page.evaluate(() => performCombatAction('heal')), false);
@@ -143,6 +143,7 @@ const server = http.createServer((req, res) => {
         assert.equal((await state()).battle, null);
         assert.deepEqual((await state()).inventory, oldBoss.inventory);
         assert.equal(await page.getByRole('button', { name: '迎戰守靈犬', exact: true }).count(), 0);
+        await click('返回深淵長廊');
         await click('調查守衛遺骸');
         assert((await state()).inventory.some(i => i.id === 'old_royal_shield'));
         console.log('PASS old boss-complete V2 without HP retains victory and can acquire shield without a new battle');
