@@ -1,3 +1,4 @@
+const { fight } = require('./combat-flow.cjs');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const http = require('http');
 const fs = require('fs');
@@ -68,7 +69,7 @@ const server = http.createServer((req, res) => {
         const beforeInvalid = await state();
         assert.equal(await page.evaluate(() => acquireRoyalShield()), false);
         assert.deepEqual(await state(), beforeInvalid);
-        await click('拔劍迎擊！(需要武力 20)');
+        await click('迎戰守靈犬'); await fight(page, 'lose');
         assert.equal((await state()).currentNode, 'death');
         assert.equal(shieldCount(await state()), 0);
         await click('從最後的賜福復活');
@@ -80,10 +81,11 @@ const server = http.createServer((req, res) => {
         await page.locator('.equip-btn').click();
         await click('關閉背包');
         await click('走向深淵長廊');
-        await click('拔劍迎擊！(需要武力 20)');
+        await click('迎戰守靈犬'); await fight(page, 'win');
         assert.equal((await state()).currentNode, 'win');
         assert.equal(shieldCount(await state()), 0);
         const oldVictory = await state();
+        await click('返回深淵長廊');
         await click('返回賜福點');
         await click('走向深淵長廊');
         assert.equal(await claim().count(), 1);
@@ -104,7 +106,7 @@ const server = http.createServer((req, res) => {
         assert.deepEqual(await state(), acquired);
         await quickShield.click();
         assert.match(await page.locator('#shield-info-description').innerText(), /一面佈滿刀痕與裂紋的古老鐵盾/);
-        assert.match(await page.locator('#shield-info-effect').innerText(), /目前不影響武力判定/);
+        assert.match(await page.locator('#shield-info-effect').innerText(), /攻擊與治療回合不享有減傷/);
         console.log('PASS only post-boss corridor grants shield once; level 0 / 30%, no power or exploration change');
 
         for (const width of [1280, 1024, 390]) {
@@ -154,7 +156,7 @@ const server = http.createServer((req, res) => {
             assert.equal(restored.exploration, original.exploration);
             if (legacy) assert.equal(await page.evaluate(() => localStorage.getItem(LEGACY_BACKUP_KEY)), raw);
             await click('走向深淵長廊');
-            assert.equal(await page.getByRole('button', { name: '拔劍迎擊！(需要武力 20)', exact: true }).count(), 0);
+            assert.equal(await page.getByRole('button', { name: '迎戰守靈犬', exact: true }).count(), 0);
             await click('調查守衛遺骸');
             assert.equal(shieldCount(await state()), 1);
         }

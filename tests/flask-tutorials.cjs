@@ -1,3 +1,4 @@
+const { fight } = require('./combat-flow.cjs');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert/strict');
 const root = path.resolve(__dirname, '..');
@@ -34,7 +35,7 @@ const server = http.createServer((req, res) => {
         await click('我已知曉');
         assert.match(await page.locator('#tutorial-title').innerText(), /緋紅藥瓶/);
         const teaching = await page.locator('#tutorial-text').innerText();
-        for (const text of ['×3', '35 HP', '一回合', '賜福', '右側道具欄', '尚不可使用']) assert(teaching.includes(text));
+        for (const text of ['×3', '35 HP', '一回合', '賜福', '右側道具欄', 'HP 已滿']) assert(teaching.includes(text));
         assert.equal(await page.evaluate(() => tutorialQueue.length), 0);
         // An interrupted, unread tutorial resumes; completed tutorials do not replay.
         await continueUI();
@@ -63,7 +64,7 @@ const server = http.createServer((req, res) => {
         assert.deepEqual(await state(), beforeView);
         await page.locator('.item-name').filter({ hasText: '緋紅藥瓶' }).click();
         const detail = await page.locator('.item-detail-view').innerText();
-        for (const text of ['35 HP', '一回合', '3/3', '無法使用']) assert(detail.includes(text));
+        for (const text of ['35 HP', '一回合', '3/3', '戰鬥治療按鈕']) assert(detail.includes(text));
         assert.equal(await page.getByRole('button', { name: /使用|治療/ }).count(), 0);
         await click('關閉背包');
         assert.deepEqual(await state(), beforeView);
@@ -77,8 +78,8 @@ const server = http.createServer((req, res) => {
 
         await click('調查旁邊的屍體'); await dismiss();
         await page.locator('#quick-weapon').click(); await page.locator('.equip-btn').click(); await click('關閉背包');
-        await click('走向深淵長廊'); await click('拔劍迎擊！(需要武力 20)');
-        await click('返回賜福點'); await click('走向深淵長廊'); await click('調查守衛遺骸');
+        await click('走向深淵長廊'); await click('迎戰守靈犬'); await fight(page, 'win');
+        await click('返回深淵長廊'); await click('調查守衛遺骸');
         assert.match(await page.locator('#tutorial-title').innerText(), /舊王城之盾/);
         const shieldTeaching = await page.locator('#tutorial-text').innerText();
         for (const text of ['王室徽記', '主動防禦', '30%', '強化']) assert(shieldTeaching.includes(text));
