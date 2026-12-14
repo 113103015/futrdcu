@@ -1,3 +1,4 @@
+const { fight } = require('./combat-flow.cjs');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const http = require('http');
 const fs = require('fs');
@@ -36,7 +37,7 @@ const server = http.createServer((req, res) => {
             await page.getByRole('button', { name, exact: true }).click();
             await settled();
         };
-        const combat = () => page.getByRole('button', { name: '拔劍迎擊！(需要武力 20)', exact: true });
+        const combat = () => page.getByRole('button', { name: '迎戰守靈犬', exact: true });
         const defeated = s => s.completedEvents.includes('boss:guardian_hound:defeated');
         const keyCount = s => s.inventory.filter(item => item.id === 'gate_key').length;
         const clearCorridor = async () => {
@@ -61,7 +62,7 @@ const server = http.createServer((req, res) => {
         await click('起身，走向微光');
         await click('走向深淵長廊');
         assert.equal(await combat().count(), 1);
-        await click('拔劍迎擊！(需要武力 20)');
+        await click('迎戰守靈犬'); await fight(page, 'lose');
         assert.equal((await state()).currentNode, 'death');
         assert.equal(defeated(await state()), false);
         assert.equal(keyCount(await state()), 0);
@@ -82,7 +83,7 @@ const server = http.createServer((req, res) => {
             window.staleCombat = document.querySelector('#choices-container button').onclick;
         });
         const beforeWin = await state();
-        await click('拔劍迎擊！(需要武力 20)');
+        await click('迎戰守靈犬'); await fight(page, 'win');
         const won = await state();
         assert.equal(won.currentNode, 'win');
         assert.equal(defeated(won), true);
@@ -91,6 +92,7 @@ const server = http.createServer((req, res) => {
         const victorySave = await page.evaluate(() => localStorage.getItem(SAVE_KEY));
         console.log('PASS victory records event and awards one key / one exploration reward');
 
+        await click('返回深淵長廊');
         await click('返回賜福點');
         await click('走向深淵長廊');
         await clearCorridor();
@@ -180,7 +182,7 @@ const server = http.createServer((req, res) => {
         await page.locator('.equip-btn').click();
         await click('關閉背包');
         await click('走向深淵長廊');
-        await click('拔劍迎擊！(需要武力 20)');
+        await click('迎戰守靈犬'); await fight(page, 'win');
         assert.equal(keyCount(await state()), 1);
         assert.equal(defeated(await state()), true);
         console.log('PASS new game resets boss and permits a fresh victory reward');

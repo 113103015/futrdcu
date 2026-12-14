@@ -577,6 +577,21 @@
         .quick-slot-name { font-size: 15px; }
         .quick-slot-state { font-size: 12px; }
         .quick-slot-state { white-space: pre-line; }
+        .status-bar { flex-wrap: wrap; gap: 12px; }
+        .status-left { min-width: 0; flex: 1; }
+        .health-status { order: 3; flex-basis: 100%; min-width: 130px; }
+        .health-status progress { width: 100%; height: 10px; accent-color: #a13f38; }
+        #combat-panel { width: 100%; padding: 20px; border: 1px solid #b89650; background: #151515; }
+        #combat-panel[hidden], .choices-container[hidden] { display: none; }
+        .in-combat .toast { position: relative; left: auto; bottom: auto; transform: none; margin-top: 12px; }
+        .in-combat .toast:not(.visible) { display: none; }
+        #combat-panel h2 { color: #b89650; margin-bottom: 12px; font-size: 22px; }
+        #enemy-health { width: 100%; accent-color: #a13f38; }
+        #combat-summary, #enemy-intent { margin: 12px 0; line-height: 1.7; }
+        #enemy-intent { color: #d7a06c; }
+        .combat-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .combat-actions button { flex: 1 1 120px; padding: 12px; }
+        #combat-log { max-height: 180px; overflow-y: auto; margin-top: 16px; padding-left: 24px; line-height: 1.8; }
         .shield-info {
             margin: auto;
             width: min(500px, calc(100% - 40px));
@@ -677,7 +692,7 @@
             <p class="intro-subtitle">你在冰冷的石板間甦醒，往昔只剩模糊的殘影。古老王城寂靜無聲，遠處一縷微光，似乎正等待你的腳步。那些被遺落的事物，是否仍記得你的名字？</p>
             <ul class="intro-instructions">
                 <li>探索場景，透過選項決定下一步。</li>
-                <li>戰鬥前留意武力門檻，裝備武器以應對危險。</li>
+                <li>裝備武器，留意敵人蓄力，選擇攻擊、防禦或治療。</li>
                 <li>收集道具，點擊背包中的物品名稱閱讀文本。</li>
                 <li>觸摸賜福儲存進度，死亡後可回到最後的存檔。</li>
             </ul>
@@ -702,6 +717,7 @@
                 <span class="status-value" id="exploration-text">0%</span>
             </div>
         </div>
+        <div class="health-status"><span id="player-hp">HP 100 / 100</span><progress id="player-health" max="100" value="100" aria-label="玩家生命值"></progress></div>
         <button class="inventory-btn" id="inventory-btn">背包</button>
     </div>
 
@@ -719,6 +735,17 @@
         </div>
         <div class="text-display" id="text-display"></div>
         <div class="choices-container" id="choices-container"></div>
+        <section id="combat-panel" aria-labelledby="enemy-name" hidden>
+            <h2 id="enemy-name">守靈犬</h2>
+            <p id="enemy-hp"></p><progress id="enemy-health" max="80" value="80" aria-label="守靈犬生命值"></progress>
+            <p id="combat-summary"></p><p id="enemy-intent"></p>
+            <div class="combat-actions">
+                <button class="inventory-btn" id="combat-attack">普通攻擊</button>
+                <button class="inventory-btn" id="combat-defend">防禦</button>
+                <button class="inventory-btn" id="combat-heal">使用緋紅藥瓶</button>
+            </div>
+            <ol id="combat-log" aria-live="polite" aria-label="戰鬥紀錄"></ol>
+        </section>
     </div>
 
     <aside class="quick-equipment" aria-labelledby="quick-equipment-title">
@@ -770,6 +797,9 @@
     </div>
 
     <script>
+        const MAX_HP = 100;
+        let combatResult = '';
+        let combat = null; // Enemy HP is encounter-local; player HP and enemy phase are saved.
         const GUARDIAN_DEFEATED_EVENT = 'boss:guardian_hound:defeated';
         const FLASK_ACQUIRED_EVENT = 'item:crimson_flask:acquired';
         const FLASK_TUTORIAL_EVENT = 'tutorial:crimson_flask:read';
@@ -781,7 +811,7 @@
             isWeapon: false, isConsumable: true, isUnread: false, quantity: FLASK_CAPACITY
         });
         const SHIELD_ACQUIRED_EVENT = 'item:old_royal_shield:acquired';
-        // Reserved for future upgrades; no upgrade action or combat modifier exists yet.
+        // Initial defense is active; higher levels remain reserved without upgrade actions.
         const SHIELD_DEFENSE_BY_LEVEL = Object.freeze([30, 45, 60]);
         const ROYAL_SHIELD = Object.freeze({
             id: 'old_royal_shield', name: '舊王城之盾',
@@ -793,8 +823,11 @@
         const LEGACY_SAVE_KEY = 'eldenRingGameSave';
         const LEGACY_BACKUP_KEY = 'eldenRingGameSaveBackupV1';
         const PRE_FLASK_BACKUP_KEY = 'eldenRingGameSaveV2BackupBeforeFlask';
+        const PRE_COMBAT_BACKUP_KEY = 'eldenRingGameSaveV2BackupBeforeCombat';
 
         const gameState = {
+            hp: MAX_HP,
+            battle: null,
             saveVersion: SAVE_VERSION,
             lastGraceNode: null,
             visitedNodes: [],
@@ -887,7 +920,7 @@
                     ]
                 },
                 choices: [
-                    { text: '拔劍迎擊！(需要武力 20)', type: 'combat', requiredPower: 20, successId: 'win', failId: 'death' },
+                    { text: '迎戰守靈犬', type: 'combat' },
                     { text: '驚慌退回賜福點', nextId: 'grace_1' }
                 ]
             },
@@ -903,7 +936,7 @@
                     isUnread: false
                 },
                 choices: [
-                    { text: '返回賜福點', nextId: 'grace_1' }
+                    { text: '返回深淵長廊', nextId: 'corridor' }
                 ]
             },
             'death': {
@@ -959,6 +992,10 @@
         }
 
         function resetGameState() {
+            combatResult = '';
+            combat = null;
+            gameState.hp = MAX_HP;
+            gameState.battle = null;
             gameState.saveVersion = SAVE_VERSION;
             gameState.lastGraceNode = null;
             gameState.visitedNodes = [];
@@ -1072,6 +1109,7 @@
             document.getElementById('tutorialModal').classList.remove('active');
             document.getElementById('gameUI').inert = false;
             tutorialVisible = false;
+            if (combat) renderCombat();
             if (tutorialPreviousFocus && tutorialPreviousFocus.isConnected) {
                 tutorialPreviousFocus.focus();
             }
@@ -1097,7 +1135,11 @@
                     const bossChanged = restoreGuardianEvent(data);
                     const shieldChanged = restoreRoyalShieldState(data);
                     const flaskChanged = restoreFlaskState(data);
-                    if (bossChanged || shieldChanged || flaskChanged) {
+                    const combatChanged = restoreCombatState(data);
+                    if (combatChanged && localStorage.getItem(PRE_COMBAT_BACKUP_KEY) === null) {
+                        localStorage.setItem(PRE_COMBAT_BACKUP_KEY, current);
+                    }
+                    if (bossChanged || shieldChanged || flaskChanged || combatChanged) {
                         // Preserve the exact pre-update V2 data before adding item state.
                         if (localStorage.getItem(PRE_FLASK_BACKUP_KEY) === null) {
                             localStorage.setItem(PRE_FLASK_BACKUP_KEY, current);
@@ -1129,6 +1171,7 @@
                 restoreGuardianEvent(migrated);
                 restoreRoyalShieldState(migrated);
                 restoreFlaskState(migrated);
+                restoreCombatState(migrated);
                 if (!writeSave(migrated)) return null;
                 return migrated;
             } catch (error) {
@@ -1160,6 +1203,15 @@
             return changed;
         }
 
+        function restoreCombatState(state) {
+            const before = JSON.stringify([state.hp, state.battle, state.currentNode]);
+            if (state.hp === undefined) state.hp = MAX_HP;
+            if (state.battle === undefined) state.battle = null;
+            if (state.currentNode !== 'corridor' || state.completedEvents.includes(GUARDIAN_DEFEATED_EVENT)) state.battle = null;
+            if (state.hp === 0) { state.currentNode = 'death'; state.battle = null; }
+            return before !== JSON.stringify([state.hp, state.battle, state.currentNode]);
+        }
+
         function restoreFlaskState(state, resting = false) {
             const before = JSON.stringify([state.inventory, state.completedEvents]);
             let flask = state.inventory.find(item => item.id === CRIMSON_FLASK.id);
@@ -1180,11 +1232,11 @@
         function maybeShowItemTutorials() {
             if (hasItem(ROYAL_SHIELD.id)) {
                 enqueueTutorial('【系統提示：舊王城之盾】',
-                    '你獲得了舊王城之盾。古老鐵盾上的王室徽記，仍訴說著守衛的往昔。\n\n初始強化等級 +0，主動防禦時可減傷 30%。未來可透過強化提升防禦效果。\n\n目前仍採武力門檻判定，盾牌減傷尚未啟用。點擊右側盾牌格可查看詳細資訊。', SHIELD_TUTORIAL_EVENT);
+                    '你獲得了舊王城之盾。古老鐵盾上的王室徽記，仍訴說著守衛的往昔。\n\n初始強化等級 +0，主動防禦時可減傷 30%。未來可透過強化提升防禦效果。\n\n只有選擇防禦的回合才套用減傷，攻擊與治療時不享有減傷。點擊右側盾牌格可查看詳細資訊。', SHIELD_TUTORIAL_EVENT);
             }
             if (hasItem(CRIMSON_FLASK.id)) {
                 enqueueTutorial('【系統提示：緋紅藥瓶】',
-                    '獲得緋紅藥瓶 ×3。\n\n未來戰鬥時，每使用一瓶可恢復 35 HP，並消耗一回合。\n\n在賜福休息可補充至 3 瓶。透過右側道具欄可查看道具資訊。\n\n本階段藥瓶僅供查看，尚不可使用。', FLASK_TUTORIAL_EVENT);
+                    '獲得緋紅藥瓶 ×3。\n\n戰鬥時，每使用一瓶可恢復 35 HP，並消耗一回合。\n\n在賜福休息可補充至 3 瓶。透過右側道具欄可查看道具資訊。\n\n請在戰鬥中選擇使用緋紅藥瓶；HP 已滿時不會消耗藥瓶。', FLASK_TUTORIAL_EVENT);
             }
         }
 
@@ -1233,6 +1285,10 @@
         }
 
         function respawnAtGrace() {
+            combat = null;
+            gameState.battle = null;
+            gameState.hp = MAX_HP;
+            if (gameState.lastGraceNode) restoreFlaskState(gameState, true);
             // Death changes location, never rolls back inventory or one-time rewards.
             renderNode(gameState.lastGraceNode || 'start', { restore: true });
         }
@@ -1248,7 +1304,7 @@
                 saveTutorialFlags();
                 enqueueTutorial(
                     '【系統提示：戰鬥與武力】',
-                    '你獲得了第一把武器。請點擊上方「背包」，進入「武器」並按下「裝備」以提升武力值。危險遭遇有武力門檻，若武力不足將導致死亡。'
+                    '你獲得了第一把武器。請點擊上方「背包」，進入「武器」並按下「裝備」以提升武力值。普通攻擊傷害為 8 加上總武力；留意敵人的蓄力預告，適時防禦或治療。'
                 );
             }
             if (node.isGrace && !gameState.hasSeenGraceTutorial) {
@@ -1270,6 +1326,9 @@
         function isValidSave(state) {
             if (!(state && typeof state === 'object' && !Array.isArray(state)
                 && Object.hasOwn(storyTree, state.currentNode)
+                && (state.hp === undefined || (Number.isInteger(state.hp) && state.hp >= 0 && state.hp <= MAX_HP))
+                && (state.battle == null || (typeof state.battle === 'object' && !Array.isArray(state.battle)
+                    && Number.isInteger(state.battle.enemyPhase) && state.battle.enemyPhase >= 0 && state.battle.enemyPhase <= 2))
                 && Number.isFinite(state.exploration) && Number.isFinite(state.power)
                 && Array.isArray(state.inventory)
                 && state.inventory.every(item => item && typeof item.id === 'string'
@@ -1289,6 +1348,7 @@
         function loadGame() {
             const savedState = readSave();
             if (!isValidSave(savedState)) return false;
+            combat = null;
             Object.assign(gameState, savedState);
             gameState.hasSeenRelicTutorial = savedState.hasSeenRelicTutorial === true
                 || savedState.inventory.some(item => item.id === 'old_pendant');
@@ -1394,7 +1454,7 @@
             html += `<div class="item-detail-desc">${selectedItem.desc}</div>`;
             
             if (selectedItem.id === CRIMSON_FLASK.id) {
-                html += `<div class="item-detail-desc">數量：${selectedItem.quantity}/${FLASK_CAPACITY}。未來每瓶恢復 35 HP，使用會消耗一回合；在賜福休息補充至 3 瓶。目前僅供查看，無法使用。</div>`;
+                html += `<div class="item-detail-desc">數量：${selectedItem.quantity}/${FLASK_CAPACITY}。戰鬥中每瓶恢復 35 HP，使用會消耗一回合；在賜福休息補充至 3 瓶。請透過戰鬥治療按鈕使用。</div>`;
             }
 
             if (selectedItem.isUnread && selectedItem.memoryText
@@ -1480,12 +1540,12 @@
             const shieldButton = document.getElementById('quick-shield');
             shieldButton.querySelector('.quick-slot-name').textContent = shield ? shield.name : '未取得';
             shieldButton.querySelector('.quick-slot-state').textContent = shield
-                ? `已取得 · 強化 +${shield.upgradeLevel ?? 0}\n防禦減傷 ${SHIELD_DEFENSE_BY_LEVEL[shield.upgradeLevel ?? 0]}%（未啟用）`
+                ? `已取得 · 強化 +${shield.upgradeLevel ?? 0}\n主動防禦減傷 ${SHIELD_DEFENSE_BY_LEVEL[shield.upgradeLevel ?? 0]}%`
                 : '強化等級：— · 查看資訊';
             document.getElementById('shield-info-description').textContent = shield ? ROYAL_SHIELD.desc
                 : '尚未取得。擊敗守靈犬後，可在深淵長廊調查守衛遺骸。';
             document.getElementById('shield-info-effect').textContent = shield
-                ? `強化等級 +${shield.upgradeLevel ?? 0}。主動防禦時減傷 ${SHIELD_DEFENSE_BY_LEVEL[shield.upgradeLevel ?? 0]}%。未來可強化。\n僅適用於未來主動防禦的回合，目前不影響武力判定。` : '';
+                ? `強化等級 +${shield.upgradeLevel ?? 0}。主動防禦時減傷 ${SHIELD_DEFENSE_BY_LEVEL[shield.upgradeLevel ?? 0]}%。未來可強化。\n僅適用於選擇防禦的回合；攻擊與治療回合不享有減傷。` : '';
         }
 
         function openQuickInventory(category) {
@@ -1511,6 +1571,9 @@
         });
 
         function updatePowerDisplay() {
+            document.getElementById('player-hp').textContent = `HP ${gameState.hp} / ${MAX_HP}`;
+            document.getElementById('player-health').value = gameState.hp;
+            if (combat) renderCombat();
             updateQuickEquipment();
             const powerText = document.getElementById('power-text');
             const totalPower = getTotalPower();
@@ -1528,12 +1591,105 @@
             explorationText.textContent = gameState.exploration + '%';
         }
 
+        function renderCombat() {
+            if (!combat || !gameState.battle) return;
+            document.getElementById('gameUI').classList.add('in-combat');
+            document.getElementById('combat-panel').hidden = false;
+            document.getElementById('choices-container').hidden = true;
+            document.getElementById('enemy-hp').textContent = `HP ${combat.enemyHp} / 80`;
+            document.getElementById('enemy-health').value = combat.enemyHp;
+            const flask = gameState.inventory.find(item => item.id === CRIMSON_FLASK.id);
+            document.getElementById('combat-summary').textContent = `玩家 HP ${gameState.hp}/${MAX_HP} · 武器：${gameState.equippedWeapon?.name || '徒手'} · 攻擊 ${8 + getTotalPower()} · 藥瓶 ${flask?.quantity || 0}`;
+            document.getElementById('enemy-intent').textContent = ['下一次敵人行動：普通攻擊 12 傷害。', '下一次敵人行動：蓄力預告，不造成傷害。', '守靈犬正在蓄力！下一次敵人行動必定重擊，30 傷害。'][gameState.battle.enemyPhase];
+            const log = document.getElementById('combat-log');
+            log.replaceChildren(...combat.log.slice(-10).map(message => { const li = document.createElement('li'); li.textContent = message; return li; }));
+            log.scrollTop = log.scrollHeight;
+            const encounter = combat;
+            for (const action of ['attack', 'defend', 'heal']) {
+                const button = document.getElementById('combat-' + action);
+                button.disabled = combat.locked || tutorialVisible || (action === 'heal' && (!flask || flask.quantity <= 0));
+                button.onclick = () => performCombatAction(action, encounter);
+            }
+        }
+
+        function startCombat() {
+            if (gameState.currentNode !== 'corridor' || combat || gameState.battle || tutorialVisible) return false;
+            if (hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)) { renderNode('corridor', { restore: true }); return false; }
+            if (gameState.hp <= 0) { renderNode('death'); return false; }
+            clearTimeout(renderTimer);
+            combatResult = '';
+            clearTimeout(toastTimer);
+            document.getElementById('toast').classList.remove('visible');
+            closeInventory();
+            gameState.battle = { enemyPhase: 0 };
+            combat = { enemyHp: 80, locked: false, log: ['迎戰守靈犬！敵人循環：普通攻擊 → 蓄力 → 重擊。'] };
+            saveGame();
+            renderCombat();
+            return true;
+        }
+
+        function performCombatAction(action, encounter = combat) {
+            if (!combat || encounter !== combat || combat.locked || !gameState.battle || tutorialVisible
+                || gameState.currentNode !== 'corridor' || hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)
+                || !['attack', 'defend', 'heal'].includes(action)) return false;
+            const flask = gameState.inventory.find(item => item.id === CRIMSON_FLASK.id);
+            if (action === 'heal' && (!flask || flask.quantity <= 0 || gameState.hp === MAX_HP)) {
+                showToast(gameState.hp === MAX_HP ? 'HP 已滿，沒有消耗藥瓶' : '沒有可用的緋紅藥瓶');
+                return false;
+            }
+            combat.locked = true;
+            if (action === 'attack') {
+                const damage = 8 + getTotalPower();
+                combat.enemyHp = Math.max(0, combat.enemyHp - damage);
+                combat.log.push(`普通攻擊造成 ${damage} 傷害。`);
+            } else if (action === 'heal') {
+                const healed = Math.min(35, MAX_HP - gameState.hp);
+                gameState.hp += healed;
+                flask.quantity--;
+                combat.log.push(`使用緋紅藥瓶恢復 ${healed} HP，消耗一回合。`);
+            } else combat.log.push('你選擇防禦，減傷只在本回合生效。');
+            if (combat.enemyHp === 0) {
+                combatResult = combat.log.at(-1) + '\n守靈犬已被擊敗！敵人無法反擊。';
+                showToast(combatResult);
+                renderNode('win');
+                return true;
+            }
+            const phase = gameState.battle.enemyPhase;
+            if (phase === 1) combat.log.push('守靈犬正在蓄力，本次不造成傷害！下次必定發動重擊，請準備防禦。');
+            else {
+                const shield = getQuickEquipment().shield;
+                const reduction = action === 'defend' ? (shield ? SHIELD_DEFENSE_BY_LEVEL[shield.upgradeLevel ?? 0] / 100 : 0.15) : 0;
+                const damage = Math.max(0, Math.round((phase === 2 ? 30 : 12) * (1 - reduction)));
+                gameState.hp = Math.max(0, gameState.hp - damage);
+                combat.log.push(`守靈犬${phase === 2 ? '蓄力重擊' : '普通攻擊'}造成 ${damage} 傷害${action === 'defend' ? `（減傷 ${Math.round(reduction * 100)}%）` : ''}。`);
+            }
+            gameState.battle.enemyPhase = (phase + 1) % 3;
+            if (gameState.hp === 0) {
+                combatResult = combat.log.slice(-2).join('\n') + '\nHP 歸零。';
+                renderNode('death'); return true;
+            }
+            // The complete turn is saved synchronously; the delay only debounces input.
+            saveGame();
+            updateQuickEquipment();
+            if (document.getElementById('inventory-modal').classList.contains('active')) renderInventoryModal();
+            updatePowerDisplay();
+            setTimeout(() => { if (combat === encounter && gameState.battle) { combat.locked = false; renderCombat(); } }, 250);
+            return true;
+        }
+
         function renderNode(nodeId, options) {
             // Guard the victory route too, including stale combat callbacks.
             if (nodeId === 'win' && hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)) {
                 nodeId = 'corridor';
                 options = { restore: true };
             }
+            if (nodeId !== 'corridor' || hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)) {
+                combat = null;
+                gameState.battle = null;
+            }
+            document.getElementById('gameUI').classList.remove('in-combat');
+            document.getElementById('combat-panel').hidden = true;
+            document.getElementById('choices-container').hidden = false;
             let node = storyTree[nodeId];
             if (!node) return;
             if (nodeId === 'corridor' && hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)) {
@@ -1562,6 +1718,7 @@
                 maybeShowNodeTutorials(node, acquiredItem);
 
                 if (node.isGrace) {
+                    gameState.hp = MAX_HP;
                     restoreFlaskState(gameState, true);
                     if (saveGame()) showToast('已發現賜福，進度已儲存');
                 }
@@ -1610,6 +1767,12 @@
                 }
 
                 textDisplay.innerHTML = node.text;
+                if (combatResult && (nodeId === 'win' || nodeId === 'death')) {
+                    const result = document.createElement('p');
+                    result.style.whiteSpace = 'pre-line';
+                    result.textContent = combatResult;
+                    textDisplay.appendChild(result);
+                }
                 textDisplay.classList.add('visible');
                 
                 if (node.isGrace) {
@@ -1647,12 +1810,7 @@
                                 renderNode('corridor', { restore: true });
                                 return;
                             }
-                            const totalPower = getTotalPower();
-                            if (totalPower >= choice.requiredPower) {
-                                renderNode(choice.successId);
-                            } else {
-                                renderNode(choice.failId);
-                            }
+                            startCombat();
                         };
                     } else {
                         btn.onclick = () => {
@@ -1664,6 +1822,10 @@
                     choicesContainer.appendChild(btn);
                 });
 
+                if (gameState.battle && nodeId === 'corridor' && !hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)) {
+                    if (!combat) combat = { enemyHp: 80, locked: false, log: ['戰鬥重新開始：守靈犬 HP 80，玩家狀態與敵人行動階段保留。'] };
+                    renderCombat();
+                }
                 updatePowerDisplay();
                 updateExplorationDisplay();
             }, 300);
