@@ -2,7 +2,10 @@
 exports.fight = async (page, outcome = 'win') => {
     for (let turn = 0; turn < 35; turn++) {
         const active = await page.evaluate(() => !!gameState.battle);
-        if (!active) return;
+        if (!active) {
+            await page.evaluate(() => { while (tutorialVisible) closeTutorial(); });
+            return;
+        }
         const button = page.locator(outcome === 'lose' ? '#combat-defend' : '#combat-attack');
         await button.click();
         await page.waitForTimeout(300);
