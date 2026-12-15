@@ -108,8 +108,7 @@
             justify-content: center;
             align-items: center;
             width: 100%;
-            height: 30vh;
-            height: 30svh;
+            height: auto;
             flex-shrink: 0;
             margin-bottom: 20px;
             background: transparent;
@@ -139,7 +138,7 @@
 
         .image-container img {
             max-width: 100%;
-            max-height: 100%;
+            max-height: min(42svh, 420px);
             width: auto !important;
             height: auto !important;
             object-fit: contain !important;
@@ -147,8 +146,9 @@
         }
 
         .text-display {
-            min-height: 150px;
-            padding: 20px;
+            min-height: 0;
+            width: 100%;
+            padding: 16px 18px;
             background-color: #111111;
             border: 1px solid #b89650;
             border-radius: 4px;
@@ -169,30 +169,38 @@
         }
 
         .choices-container {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
             width: 100%;
-            align-items: center;
+            align-items: stretch;
         }
+        .choice-btn:only-child { grid-column: 1 / -1; }
+        .scene-heading { width: 100%; margin: 0 0 12px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+        .scene-heading h2 { color: #b89650; font-size: 22px; line-height: 1.5; }
+        .scene-chapter { color: #aaa18d; font-size: 13px; }
+        .choice-hint { display: block; color: #b89650; font-size: 12px; margin-bottom: 6px; }
+        @media (max-width: 650px) { .choices-container { grid-template-columns: minmax(0, 1fr); } }
 
         .choice-btn {
-            padding: 15px 30px;
-            background-color: transparent;
+            padding: 14px 16px;
+            background-color: #151515;
             border: 1px solid #b89650;
             color: #d4c3a3;
             font-family: 'Georgia', 'Times New Roman', serif;
             font-size: 16px;
             cursor: pointer;
             transition: all 0.3s ease;
-            max-width: 500px;
+            max-width: none;
+            min-width: 0;
             width: 100%;
-            text-align: center;
+            text-align: left;
+            overflow-wrap: anywhere;
         }
 
         .choice-btn:hover:not(:disabled) {
-            background-color: #b89650;
-            color: #0a0a0a;
+            background-color: #29241b;
+            color: #e4d6bc;
             box-shadow: 0 0 15px rgba(205, 160, 82, 0.4);
         }
 
@@ -200,8 +208,9 @@
             transform: scale(0.98);
         }
 
-        .choice-btn:focus {
-            outline: none;
+        .choice-btn:focus-visible {
+            outline: 2px solid #d4c3a3;
+            outline-offset: 3px;
         }
 
         .choice-btn:disabled {
@@ -591,7 +600,7 @@
         #enemy-intent { color: #d7a06c; }
         .combat-actions { display: flex; gap: 10px; flex-wrap: wrap; }
         .combat-actions button { flex: 1 1 120px; padding: 12px; }
-        .in-combat #text-display { display: none; }
+        .in-combat #text-display, .in-combat #scene-heading { display: none; }
         #player-health::-webkit-progress-value { background: #518963; }
         #enemy-health::-webkit-progress-value { background: #a84646; }
         #player-health::-moz-progress-bar { background: #518963; }
@@ -749,6 +758,9 @@
             <img id="scene-image" src="" alt="場景圖片">
             <div class="image-error" id="image-error"></div>
         </div>
+        <header class="scene-heading" id="scene-heading">
+            <h2 id="scene-title"></h2><span class="scene-chapter" id="scene-chapter" hidden></span>
+        </header>
         <div class="text-display" id="text-display"></div>
         <div class="choices-container" id="choices-container"></div>
         <section id="combat-panel" aria-labelledby="enemy-name" hidden>
@@ -863,12 +875,35 @@
         const LOTH_ORDER_EVENT = 'npc:loth:asked_order';
         const LOTH_PENDANT_EVENT = 'npc:loth:shown_pendant';
         const LOTH_EDICT_EVENT = 'npc:loth:shared_edict';
+        const KEY_NOTICES_READY = 'ui:key_notifications:v1';
+        const KEY_ITEM_NOTICES = Object.freeze({
+            gate_key: '沉重的舊鑰匙，可用來開啟長廊底部的青銅大門。',
+            royal_seal: '一枚殘缺的古老印記，或許能解開通往王城深處的封印。',
+            royal_edict: '一卷殘缺的王室文書，或許仍留有舊日的線索。'
+        });
+        const SCENE_HEADINGS = {
+            start: ['石板大廳'], items: ['隨身遺物'], grace_1: ['失色的賜福'],
+            get_sword: ['長廊旁的遺骸'], corridor: ['深淵長廊'], win: ['深淵長廊'], death: ['旅途終結'],
+            open_gate: ['青銅大門'], royal_crypt: ['王族墓室', '被抹去的王朝'],
+            crypt_inscription: ['王族碑文'], crypt_archive: ['燒毀的文書架'],
+            grace_2: ['地底祭壇', '最後的守誓者'], oath_corridor_door: ['誓言迴廊封印門']
+        };
+        const OPTION_HINTS = {
+            main: ['◆', '主線推進'], key: ['✦', '關鍵事件'], memory: ['◈', '歷史線索'],
+            danger: ['⚔', '戰鬥／危險'], locked: ['🔒', '條件不足']
+        };
+        const SCENE_OPTION_HINTS = {
+            grace_1: { open_gate: 'main' }, open_gate: { royal_crypt: 'main' },
+            royal_crypt: { crypt_inscription: 'memory', crypt_archive: 'memory' },
+            npc_loth: { npc_loth_seal: 'key' }, grace_2: { oath_corridor_door: 'main' }
+        };
         const SAVE_VERSION = 2;
         const SAVE_KEY = 'eldenRingGameSaveV2';
         const LEGACY_SAVE_KEY = 'eldenRingGameSave';
         const LEGACY_BACKUP_KEY = 'eldenRingGameSaveBackupV1';
         const PRE_FLASK_BACKUP_KEY = 'eldenRingGameSaveV2BackupBeforeFlask';
         const PRE_COMBAT_BACKUP_KEY = 'eldenRingGameSaveV2BackupBeforeCombat';
+        const PRE_NOTICES_BACKUP_KEY = 'eldenRingGameSaveV2BackupBeforeKeyNotices';
 
         const gameState = {
             hp: MAX_HP,
@@ -876,7 +911,7 @@
             saveVersion: SAVE_VERSION,
             lastGraceNode: null,
             visitedNodes: [],
-            completedEvents: [],
+            completedEvents: [KEY_NOTICES_READY],
             currentNode: 'start',
             exploration: 0,
             power: 5,
@@ -1168,7 +1203,7 @@
             gameState.saveVersion = SAVE_VERSION;
             gameState.lastGraceNode = null;
             gameState.visitedNodes = [];
-            gameState.completedEvents = [];
+            gameState.completedEvents = [KEY_NOTICES_READY];
             gameState.currentNode = 'start';
             gameState.exploration = 0;
             gameState.power = 5;
@@ -1279,8 +1314,12 @@
             document.getElementById('gameUI').inert = false;
             tutorialVisible = false;
             if (combat) renderCombat();
-            if (tutorialPreviousFocus && tutorialPreviousFocus.isConnected) {
+            if (tutorialPreviousFocus && tutorialPreviousFocus.isConnected && tutorialPreviousFocus.getClientRects().length) {
                 tutorialPreviousFocus.focus();
+            } else {
+                const fallback = combat ? document.getElementById('combat-attack')
+                    : document.querySelector('#choices-container button:not(:disabled)') || document.getElementById('inventory-btn');
+                fallback.focus();
             }
         }
 
@@ -1305,10 +1344,14 @@
                     const shieldChanged = restoreRoyalShieldState(data);
                     const flaskChanged = restoreFlaskState(data);
                     const combatChanged = restoreCombatState(data);
+                    const noticesChanged = restoreKeyNoticeState(data);
+                    if (noticesChanged && localStorage.getItem(PRE_NOTICES_BACKUP_KEY) === null) {
+                        localStorage.setItem(PRE_NOTICES_BACKUP_KEY, current);
+                    }
                     if (combatChanged && localStorage.getItem(PRE_COMBAT_BACKUP_KEY) === null) {
                         localStorage.setItem(PRE_COMBAT_BACKUP_KEY, current);
                     }
-                    if (bossChanged || shieldChanged || flaskChanged || combatChanged) {
+                    if (bossChanged || shieldChanged || flaskChanged || combatChanged || noticesChanged) {
                         // Preserve the exact pre-update V2 data before adding item state.
                         if (localStorage.getItem(PRE_FLASK_BACKUP_KEY) === null) {
                             localStorage.setItem(PRE_FLASK_BACKUP_KEY, current);
@@ -1341,6 +1384,7 @@
                 restoreRoyalShieldState(migrated);
                 restoreFlaskState(migrated);
                 restoreCombatState(migrated);
+                restoreKeyNoticeState(migrated);
                 if (!writeSave(migrated)) return null;
                 return migrated;
             } catch (error) {
@@ -1398,9 +1442,37 @@
             return before !== JSON.stringify([state.inventory, state.completedEvents]);
         }
 
+        function restoreKeyNoticeState(state) {
+            if (state.completedEvents.includes(KEY_NOTICES_READY)) return false;
+            // Pre-feature saves must not replay acquisition notices for already-owned items.
+            for (const item of state.inventory) {
+                if (Object.hasOwn(KEY_ITEM_NOTICES, item.id)) {
+                    const eventId = `notice:${item.id}:read`;
+                    if (!state.completedEvents.includes(eventId)) state.completedEvents.push(eventId);
+                }
+                if (item.id === ROYAL_SHIELD.id && !state.completedEvents.includes(SHIELD_TUTORIAL_EVENT)) {
+                    state.completedEvents.push(SHIELD_TUTORIAL_EVENT);
+                }
+            }
+            state.completedEvents.push(KEY_NOTICES_READY);
+            return true;
+        }
+
+        function registerKeyAcquisition(item) {
+            if (hasItem(item.id) && Object.hasOwn(KEY_ITEM_NOTICES, item.id)) completeEvent(`notice:${item.id}:pending`);
+        }
+
+        function maybeShowKeyNotices() {
+            for (const item of gameState.inventory) {
+                if (Object.hasOwn(KEY_ITEM_NOTICES, item.id) && hasCompletedEvent(`notice:${item.id}:pending`)) {
+                    enqueueTutorial('獲得關鍵物品', `${item.name}\n\n${KEY_ITEM_NOTICES[item.id]}`, `notice:${item.id}:read`);
+                }
+            }
+        }
+
         function maybeShowItemTutorials() {
             if (hasItem(ROYAL_SHIELD.id)) {
-                enqueueTutorial('【系統提示：舊王城之盾】',
+                enqueueTutorial('獲得關鍵物品｜舊王城之盾',
                     '你獲得了舊王城之盾。古老鐵盾上的王室徽記，仍訴說著守衛的往昔。\n\n初始強化等級 +0，主動防禦時可減傷 30%。未來可透過強化提升防禦效果。\n\n只有選擇防禦的回合才套用減傷，攻擊與治療時不享有減傷。點擊右側盾牌格可查看詳細資訊。', SHIELD_TUTORIAL_EVENT);
             }
             if (hasItem(CRIMSON_FLASK.id)) {
@@ -1895,6 +1967,31 @@
             return true;
         }
 
+        function renderSceneHeading(node, nodeId) {
+            const fallback = SCENE_HEADINGS[nodeId] || (nodeId.startsWith('npc_loth') ? ['守誓騎士・洛斯'] : ['王城探索']);
+            document.getElementById('scene-title').textContent = node.title || node.name || fallback[0];
+            const chapter = document.getElementById('scene-chapter');
+            chapter.textContent = node.chapterTitle || fallback[1] || '';
+            chapter.hidden = !chapter.textContent;
+        }
+
+        function decorateChoice(button, choice, nodeId, index) {
+            const type = button.disabled ? 'locked' : (choice.importance
+                || (choice.type === 'combat' ? 'danger' : choice.action === 'claimShield' ? 'key' : SCENE_OPTION_HINTS[nodeId]?.[choice.nextId]));
+            if (!Object.hasOwn(OPTION_HINTS, type)) return;
+            const [icon, label] = OPTION_HINTS[type];
+            const original = button.textContent;
+            button.setAttribute('aria-label', original);
+            const hint = document.createElement('span');
+            hint.className = 'choice-hint';
+            hint.id = `choice-hint-${nodeId}-${index}`;
+            hint.textContent = `${icon} ${label}`;
+            const text = document.createElement('span'); text.textContent = original;
+            button.replaceChildren(hint, text);
+            button.dataset.importance = type;
+            button.setAttribute('aria-describedby', hint.id);
+        }
+
         function renderNode(nodeId, options) {
             // Guard the victory route too, including stale combat callbacks.
             if (nodeId === 'win' && hasCompletedEvent(GUARDIAN_DEFEATED_EVENT) && !options?.restore) {
@@ -1918,6 +2015,7 @@
             gameState.currentNode = nodeId;
 
             let acquiredItem = null;
+            const ownedBefore = new Set(gameState.inventory.map(item => item.id));
             if (!restore) {
                 // The event and first victory rewards are persisted together below.
                 if (nodeId === 'win') completeEvent(GUARDIAN_DEFEATED_EVENT);
@@ -1935,6 +2033,9 @@
                 if (node.isGrace) gameState.lastGraceNode = nodeId;
                 if (typeof node.onEnter === 'function') node.onEnter();
                 maybeShowNodeTutorials(node, acquiredItem);
+                for (const item of gameState.inventory) {
+                    if (!ownedBefore.has(item.id)) registerKeyAcquisition(item);
+                }
 
                 if (node.isGrace) {
                     gameState.hp = MAX_HP;
@@ -1944,6 +2045,7 @@
             }
 
             maybeShowItemTutorials();
+            maybeShowKeyNotices();
             updateQuickEquipment();
             // Continue resumes this scene; only entering a grace changes the respawn point.
             if (restore || !node.isGrace) saveGame();
@@ -1961,6 +2063,8 @@
             renderTimer = setTimeout(() => {
                 const imageError = document.getElementById('image-error');
                 imageError.classList.remove('visible');
+                imageError.textContent = '';
+                renderSceneHeading(node, nodeId);
                 sceneImage.style.display = 'block';
 
                 if (node.image) {
@@ -1972,9 +2076,7 @@
                     sceneImage.onerror = function() {
                         if (gameState.currentNode !== nodeId) return;
                         sceneImage.style.display = 'none';
-                        imageError.textContent = `找不到圖片，請確認檔案是否確切放在 ${node.image}`;
-                        imageError.classList.add('visible');
-                        imageContainer.classList.add('visible');
+                        imageContainer.classList.remove('visible');
                     };
                     // Register callbacks before src so cached images are handled too.
                     sceneImage.src = node.image;
@@ -2008,7 +2110,7 @@
                     textDisplay.classList.add('grace-active');
                 }
 
-                node.choices.forEach(choice => {
+                node.choices.forEach((choice, index) => {
                     if (typeof choice.condition === 'function' && !choice.condition()) return;
                     if (choice.action === 'claimShield'
                         && (hasCompletedEvent(SHIELD_ACQUIRED_EVENT) || hasItem(ROYAL_SHIELD.id))) return;
@@ -2027,6 +2129,7 @@
                         btn.textContent = choice.text;
                     }
                     
+                    decorateChoice(btn, choice, nodeId, index);
                     if (choice.action === 'claimShield') {
                         btn.onclick = () => {
                             if (acquireRoyalShield()) renderNode('corridor', { restore: true });

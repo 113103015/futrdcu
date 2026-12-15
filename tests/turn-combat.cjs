@@ -23,7 +23,7 @@ const server = http.createServer((req, res) => {
         const fresh = async () => {
             await page.reload(); await click('開始遊戲'); await page.locator('#new-game-btn').click(); await page.waitForTimeout(1400);
         };
-        const act = async action => { await page.locator('#combat-' + action).click(); await page.waitForTimeout(300); };
+        const act = async action => { await page.locator('#combat-' + action).click(); await page.waitForTimeout(300); await dismiss(); };
         // Controlled battle fixtures isolate damage rules; progression is separately clicked below.
         const fixture = async (hp, phase, quantity = 3) => page.evaluate(({ hp, phase, quantity }) => {
             gameState.hp = hp; gameState.battle.enemyPhase = phase;

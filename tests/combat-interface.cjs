@@ -26,7 +26,7 @@ const server = http.createServer((req, res) => {
         }, { hp, phase, quantity });
         await page.goto('http://127.0.0.1:3106/futrdcu/');
         await fresh(); await click('起身，走向微光'); await click('走向深淵長廊');
-        const story = await page.locator('#text-display').boundingBox();
+        const story = await page.locator('#scene-heading').boundingBox();
         const imageSource = await page.locator('#scene-image').getAttribute('src');
         await click('迎戰守靈犬');
         assert.equal(await page.locator('#text-display').isVisible(), false);
