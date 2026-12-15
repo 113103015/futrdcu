@@ -840,6 +840,29 @@
             desc: '一面佈滿刀痕與裂紋的古老鐵盾，中央仍保留著模糊的王室徽記。儘管早已失去昔日的光澤，卻仍足以抵擋一般攻擊。',
             isWeapon: false, isShield: true, isUnread: false, upgradeLevel: 0
         });
+        const ROYAL_EDICT = Object.freeze({
+            id: 'royal_edict',
+            name: '焦黑的王室密詔',
+            desc: '紙頁的大半已被焚毀。殘存的王印之下，仍能辨認出兩個古老家族共同簽署的字跡。後來補上的黃金律法批註，卻將其中一方稱為「背叛神意的異端」。',
+            isWeapon: false,
+            isUnread: true,
+            memoryText: '（記憶湧現：石庭中有兩名年輕女子並肩而立，其中一人將一枚護符交到另一人掌中。火光尚未染黑天空，遠處還傳來人們的笑聲。……探索度 +5）',
+            expGain: 5,
+            powGain: 0
+        });
+        const SEAL_ACQUIRED_EVENT = 'item:royal_seal:acquired';
+        const ROYAL_SEAL = Object.freeze({
+            id: 'royal_seal',
+            name: '斷裂的王室印記',
+            desc: '只餘半塊的黑鐵王印，邊緣仍留有火燒與刀劈的缺口。據洛斯所言，這是當年王城禁地與誓言迴廊通用的封印信物。',
+            isWeapon: false,
+            isUnread: false
+        });
+        const LOTH_SPOKE_EVENT = 'npc:loth:spoke';
+        const LOTH_CASTLE_EVENT = 'npc:loth:asked_castle';
+        const LOTH_ORDER_EVENT = 'npc:loth:asked_order';
+        const LOTH_PENDANT_EVENT = 'npc:loth:shown_pendant';
+        const LOTH_EDICT_EVENT = 'npc:loth:shared_edict';
         const SAVE_VERSION = 2;
         const SAVE_KEY = 'eldenRingGameSaveV2';
         const LEGACY_SAVE_KEY = 'eldenRingGameSave';
@@ -971,10 +994,134 @@
             },
             'open_gate': {
                 id: 'open_gate',
-                text: '你用地下室鑰匙打開了沉重的青銅門... 內藏的驚天秘密終於揭開，你的成王之路才剛剛開始！（未完待續）',
+                text: '地下室鑰匙在鏽蝕的鎖孔中轉動，沉重的青銅大門緩緩推開。門後是一道通往地底深處的石階，潮濕的灰燼氣息與微弱的黑焰餘溫撲面而來。',
                 explorationGain: 20,
                 choices: [
-                    { text: '重新開始', nextId: 'start' }
+                    { text: '走下石階，進入王族墓室', nextId: 'royal_crypt' },
+                    { text: '退回賜福點', nextId: 'grace_1' }
+                ]
+            },
+            'royal_crypt': {
+                id: 'royal_crypt',
+                text: '【王族墓室】冰冷的地下穹頂下排列著無數石棺。牆面刻有古老的黑焰徽紋，卻處處可見後來被人強行鑿毀與塗改的痕跡。深處隱約透出一絲微弱的金色餘光。',
+                explorationGain: 5,
+                choices: [
+                    { text: '調查被塗改的王族碑文', nextId: 'crypt_inscription' },
+                    { text: '調查燒毀的文書架', nextId: 'crypt_archive' },
+                    { text: '走向墓室深處的地底祭壇', nextId: 'grace_2' },
+                    { text: '返回青銅大門', nextId: 'open_gate' }
+                ]
+            },
+            'crypt_inscription': {
+                id: 'crypt_inscription',
+                text: '石碑原本工整地刻著兩支古老家族的銘文，但其中一族的姓氏與名諱已遭利器徹底削去，只剩深深的鑿痕與幾道乾涸的黑灰。顯然曾有人不願後世記得這裡埋葬過誰。',
+                explorationGain: 0,
+                choices: [
+                    { text: '返回王族墓室', nextId: 'royal_crypt' }
+                ]
+            },
+            'crypt_archive': {
+                id: 'crypt_archive',
+                text: '燒毀的文書架散落著焦黑的木屑與灰燼。在尚未完全化為灰燼的暗格夾層中，殘留著一卷曾被王印封緘的密詔。',
+                explorationGain: 0,
+                itemGain: ROYAL_EDICT,
+                choices: [
+                    { text: '返回王族墓室', nextId: 'royal_crypt' }
+                ]
+            },
+            'grace_2': {
+                id: 'grace_2',
+                text: '【地底祭壇】墓室盡頭是一座荒廢已久的祭壇。中央盛放黑焰的石盆早已熄滅，石盆旁卻另行立起了一座黃金律法的賜福。陰影中的石柱旁，一名雙眼纏著灰布的老騎士靜靜駐足。',
+                explorationGain: 5,
+                isGrace: true,
+                choices: [
+                    { text: '與守誓騎士・洛斯交談', nextId: 'npc_loth' },
+                    { text: '開啟通往「誓言迴廊」的封印門', nextId: 'oath_corridor_door', requiredItem: 'royal_seal' },
+                    { text: '返回王族墓室', nextId: 'royal_crypt' }
+                ]
+            },
+            'npc_loth': {
+                id: 'npc_loth',
+                getText: () => hasCompletedEvent(LOTH_SPOKE_EVENT)
+                    ? '洛斯：「失明的雙眼雖看不見光，卻仍記得舊日誓言的重量。你還有什麼想問的？」'
+                    : '洛斯：「又有人來到此地……不，這氣息……你身上的護符，是從何處得來？」',
+                onEnter: () => { completeEvent(LOTH_SPOKE_EVENT); },
+                explorationGain: 0,
+                choices: [
+                    { text: '詢問這座王城', nextId: 'npc_loth_castle' },
+                    { text: '詢問王族與黃金律法', nextId: 'npc_loth_order' },
+                    { text: '出示褪色的護符', nextId: 'npc_loth_pendant', condition: () => hasItem('old_pendant') },
+                    { text: '提起密詔中兩族交好的記載', nextId: 'npc_loth_edict', condition: () => hasCompletedEvent('memory:royal_edict') },
+                    { text: '詢問封印門與下一段道路', nextId: 'npc_loth_seal' },
+                    { text: '結束對話，返回祭壇', nextId: 'grace_2' }
+                ]
+            },
+            'npc_loth_castle': {
+                id: 'npc_loth_castle',
+                text: '洛斯：「這裡曾有歌聲與火光。如今那些人的名字被削去，彷彿他們從未存在。戰火與封印吞沒了一切，只剩我們這些不願閉眼的殘骸，守著不見天日的石室。」',
+                onEnter: () => { completeEvent(LOTH_CASTLE_EVENT); },
+                explorationGain: 0,
+                choices: [
+                    { text: '繼續與洛斯交談', nextId: 'npc_loth' }
+                ]
+            },
+            'npc_loth_order': {
+                id: 'npc_loth_order',
+                text: '洛斯：「雙指以無上意志之名選召神人，迫使昔日往來的古老家族陷入權力之爭。宵眼女王為家族而爭，瑪莉卡為護稀人而戰……勝者建立黃金律法，敗者的歷史則在舊王城陷落後遭人焚毀。」',
+                onEnter: () => { completeEvent(LOTH_ORDER_EVENT); },
+                explorationGain: 0,
+                choices: [
+                    { text: '繼續與洛斯交談', nextId: 'npc_loth' }
+                ]
+            },
+            'npc_loth_pendant': {
+                id: 'npc_loth_pendant',
+                text: '洛斯：「你竟還帶著它……原諒我。有些事情，我尚不能告訴你。這枚護符曾見證過比仇恨更早的約定……若現在喚醒一切，只怕會讓舊日的怒火再次燃起。」',
+                onEnter: () => { completeEvent(LOTH_PENDANT_EVENT); },
+                explorationGain: 0,
+                choices: [
+                    { text: '繼續與洛斯交談', nextId: 'npc_loth' }
+                ]
+            },
+            'npc_loth_edict': {
+                id: 'npc_loth_edict',
+                text: '洛斯：「……你連那份密詔的殘影都看見了嗎？是啊，在神人選召與戰火降臨之前，兩族確實曾並肩而立。那位女王臨終前所託付的，並不只是怨恨……但剩下的真相，得由你親自走進誓言迴廊去見證。」',
+                onEnter: () => { completeEvent(LOTH_EDICT_EVENT); },
+                explorationGain: 0,
+                choices: [
+                    { text: '繼續與洛斯交談', nextId: 'npc_loth' }
+                ]
+            },
+            'npc_loth_seal': {
+                id: 'npc_loth_seal',
+                getText: () => {
+                    if (hasCompletedEvent(SEAL_ACQUIRED_EVENT)) {
+                        return '洛斯：「印記既已交予你，祭壇盡頭的封印門便已能開啟。去吧，誓言迴廊就在門後——只是別忘了，歷史從來不是只有勝者書寫的那一面。」';
+                    }
+                    if (hasCompletedEvent(LOTH_CASTLE_EVENT) || hasCompletedEvent(LOTH_ORDER_EVENT) || hasCompletedEvent(LOTH_PENDANT_EVENT)) {
+                        return '洛斯：「你既然已決意踏入深處，便收下這枚『斷裂的王室印記』吧。它能解開祭壇盡頭的封印門，通往下一段道路——『誓言迴廊』。」';
+                    }
+                    return '洛斯：「祭壇盡頭的封印門通往更深處的『誓言迴廊』。在那之前，先聽聽這座王城與王族曾發生過什麼吧。」';
+                },
+                onEnter: () => {
+                    if ((hasCompletedEvent(LOTH_CASTLE_EVENT) || hasCompletedEvent(LOTH_ORDER_EVENT) || hasCompletedEvent(LOTH_PENDANT_EVENT))
+                        && !hasCompletedEvent(SEAL_ACQUIRED_EVENT) && !hasItem(ROYAL_SEAL.id)) {
+                        completeEvent(SEAL_ACQUIRED_EVENT);
+                        gameState.inventory.push({ ...ROYAL_SEAL });
+                        showToast('獲得道具：' + ROYAL_SEAL.name, false, ROYAL_SEAL);
+                    }
+                },
+                explorationGain: 0,
+                choices: [
+                    { text: '繼續與洛斯交談', nextId: 'npc_loth' }
+                ]
+            },
+            'oath_corridor_door': {
+                id: 'oath_corridor_door',
+                text: '你將斷裂的王室印記按上祭壇盡頭的石門凹槽。低沉的石磨聲響起，塵封已久的封印隨之鬆動，門後露出一條刻滿古老誓言銘文的幽深迴廊。<br><br>【下一階段預告：誓言迴廊】<br>第一章「被抹去的王朝」到此告一段落。你可以返回地底祭壇或王族墓室繼續探索與確認背包紀錄。',
+                explorationGain: 0,
+                choices: [
+                    { text: '返回地底祭壇', nextId: 'grace_2' }
                 ]
             }
         };
@@ -1786,6 +1933,7 @@
                 }
 
                 if (node.isGrace) gameState.lastGraceNode = nodeId;
+                if (typeof node.onEnter === 'function') node.onEnter();
                 maybeShowNodeTutorials(node, acquiredItem);
 
                 if (node.isGrace) {
@@ -1837,7 +1985,7 @@
                     imageContainer.classList.remove('visible');
                 }
 
-                textDisplay.innerHTML = node.text;
+                textDisplay.innerHTML = typeof node.getText === 'function' ? node.getText() : node.text;
                 if (nodeId === 'win' || nodeId === 'death') {
                     const title = document.createElement('h2');
                     title.className = 'battle-result-title';
@@ -1861,6 +2009,7 @@
                 }
 
                 node.choices.forEach(choice => {
+                    if (typeof choice.condition === 'function' && !choice.condition()) return;
                     if (choice.action === 'claimShield'
                         && (hasCompletedEvent(SHIELD_ACQUIRED_EVENT) || hasItem(ROYAL_SHIELD.id))) return;
                     const btn = document.createElement('button');
@@ -1869,7 +2018,8 @@
                     if (choice.requiredItem && !hasItem(choice.requiredItem)) {
                         btn.disabled = true;
                         const itemNames = {
-                            'gate_key': '地下室鑰匙'
+                            'gate_key': '地下室鑰匙',
+                            'royal_seal': '斷裂的王室印記'
                         };
                         const itemName = itemNames[choice.requiredItem] || choice.requiredItem;
                         btn.textContent = `🔒 ${choice.text} (缺少關鍵道具：${itemName})`;
@@ -1895,7 +2045,6 @@
                         };
                     } else {
                         btn.onclick = () => {
-                            if (nodeId === 'open_gate' && choice.nextId === 'start') resetGameState();
                             renderNode(choice.nextId);
                         };
                     }
