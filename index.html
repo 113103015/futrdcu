@@ -870,6 +870,16 @@
             isWeapon: false,
             isUnread: false
         });
+        const OATH_DOOR_OPEN_EVENT = 'chapter3:oath_door:opened';
+        const OATH_TOKEN_EVENT = 'item:faded_oath_token:acquired';
+        const OATH_MURAL_EVENT = 'chapter3:mural:examined';
+        const OATH_ORACLE_EVENT = 'chapter3:oracle:examined';
+        const FADED_OATH_TOKEN = Object.freeze({
+            id: 'faded_oath_token', name: '褪金的誓約信物',
+            desc: '褪去金色的薄片上，兩種古老徽記交錯相扣。邊緣磨得光滑，像曾被人長久攥在掌中。背面只餘半句細刻的誓詞：「願彼此不因所求……」',
+            isWeapon: false, isUnread: true, expGain: 5, powGain: 0,
+            memoryText: '（石庭的約定：日光穿過尚未破碎的石廊。兩名年輕女子坐在庭中的矮階上，一人將信物翻到掌心，說：「若有足夠的力量，我就能護住家族，不必再仰人鼻息。我想替他們爭到一個無人能奪走的位置。」另一人望向庭門外等候的族人，輕聲答道：「我只盼他們不必成為誰的犧牲品。可他們都在等我作出選擇。」先開口的女子將信物推到兩人之間。「那就答應我。無論將來站得多高，都記得今日為何伸出手。」另一人的指尖覆上她的手背：「也別讓權力替我們決定，誰值得被珍惜。」風吹動衣角，名字卻在你聽清以前散去。……探索度 +5）'
+        });
         const LOTH_SPOKE_EVENT = 'npc:loth:spoke';
         const LOTH_CASTLE_EVENT = 'npc:loth:asked_castle';
         const LOTH_ORDER_EVENT = 'npc:loth:asked_order';
@@ -880,7 +890,8 @@
         const KEY_ITEM_NOTICES = Object.freeze({
             gate_key: '沉重的舊鑰匙，可用來開啟長廊底部的青銅大門。',
             royal_seal: '一枚殘缺的古老印記，或許能解開通往王城深處的封印。',
-            royal_edict: '一卷殘缺的王室文書，或許仍留有舊日的線索。'
+            royal_edict: '一卷殘缺的王室文書，或許仍留有舊日的線索。',
+            faded_oath_token: '交錯的兩枚徽記仍未褪盡。閱讀信物，或能喚回一段舊日約定。'
         });
         const SCENE_HEADINGS = {
             start: ['石板大廳'], items: ['隨身遺物'], grace_1: ['失色的賜福'],
@@ -1077,7 +1088,7 @@
                 isGrace: true,
                 choices: [
                     { text: '與守誓騎士・洛斯交談', nextId: 'npc_loth' },
-                    { text: '開啟通往「誓言迴廊」的封印門', nextId: 'oath_corridor_door', requiredItem: 'royal_seal' },
+                    { text: '開啟通往「誓言迴廊」的封印門', nextId: 'oath_corridor_door', requiredItem: 'royal_seal', unlockedByEvent: OATH_DOOR_OPEN_EVENT },
                     { text: '返回王族墓室', nextId: 'royal_crypt' }
                 ]
             },
@@ -1094,6 +1105,7 @@
                     { text: '出示褪色的護符', nextId: 'npc_loth_pendant', condition: () => hasItem('old_pendant') },
                     { text: '提起密詔中兩族交好的記載', nextId: 'npc_loth_edict', condition: () => hasCompletedEvent('memory:royal_edict') },
                     { text: '詢問封印門與下一段道路', nextId: 'npc_loth_seal' },
+                    { text: '談起石庭中的兩名女子', nextId: 'npc_loth_queens', importance: 'memory', condition: () => hasCompletedEvent(OATH_MURAL_EVENT) && hasCompletedEvent(OATH_ORACLE_EVENT) && hasCompletedEvent('memory:royal_edict') && hasCompletedEvent('memory:faded_oath_token') },
                     { text: '結束對話，返回祭壇', nextId: 'grace_2' }
                 ]
             },
@@ -1159,13 +1171,97 @@
             },
             'oath_corridor_door': {
                 id: 'oath_corridor_door',
-                text: '你將斷裂的王室印記按上祭壇盡頭的石門凹槽。低沉的石磨聲響起，塵封已久的封印隨之鬆動，門後露出一條刻滿古老誓言銘文的幽深迴廊。<br><br>【下一階段預告：誓言迴廊】<br>第一章「被抹去的王朝」到此告一段落。你可以返回地底祭壇或王族墓室繼續探索與確認背包紀錄。',
+                requiresOathAccess: true,
+                text: '你將斷裂的王室印記按上祭壇盡頭的石門凹槽。低沉的石磨聲響起，塵封已久的封印隨之鬆動，門後露出一條刻滿古老誓言銘文的幽深迴廊。',
+                afterOpen: { text: '石門上的封印已經鬆動，印記留下的微光沿著凹槽緩緩流轉。誓言迴廊仍在門後，等候你的腳步。' },
+                onEnter: () => { completeEvent(OATH_DOOR_OPEN_EVENT); },
                 explorationGain: 0,
                 choices: [
+                    { text: '走入誓言迴廊', nextId: 'oath_corridor', importance: 'main' },
+                    { text: '返回地底祭壇', nextId: 'grace_2' }
+                ]
+            },
+            'oath_corridor': {
+                id: 'oath_corridor', title: '誓言迴廊', chapterTitle: '第三章｜兩位女王',
+                requiresOathAccess: true,
+                text: '迴廊向王城深處延伸。兩側石壁的雕刻一層疊著一層，古老的雙重徽紋旁，覆刻的黃金線條已經剝落。幾處徽記被人刻意刮去，細碎的金箔卻仍卡在鑿痕裡。風從盡頭傳來，像翻過一頁遲遲未能合上的舊書。',
+                onEnter: () => { completeEvent(OATH_DOOR_OPEN_EVENT); }, explorationGain: 5,
+                choices: [
+                    { text: '調查雙王石壁', nextId: 'twin_queens_mural', importance: 'memory' },
+                    { text: '調查破碎神諭碑', nextId: 'broken_oracle', importance: 'memory' },
+                    { text: '調查祭壇上的古老信物', nextId: 'oath_token_altar', importance: 'key' },
+                    { text: '循著信物重訪石庭殘影', nextId: 'memory_stone_court', importance: 'memory', condition: () => hasCompletedEvent('memory:faded_oath_token') },
+                    { text: '走向戰爭紀念廳的門扉', nextId: 'war_memorial_gate', importance: 'main', condition: hasOathClues },
+                    { text: '返回地底祭壇', nextId: 'grace_2' }
+                ]
+            },
+            'twin_queens_mural': {
+                id: 'twin_queens_mural', title: '雙王石壁', requiresOathAccess: true,
+                getText: () => '石壁上，兩名女子並肩站在同一座庭門前。她們的面孔都被刮毀，只餘衣襟上兩枚不同的古老徽記。刻痕尚存的手臂卻彼此靠近，一人的手指輕輕搭著另一人的袖口。下方殘字記著兩族互贈糧種、共修石道，沒有半句征服之辭。'
+                    + (hasCompletedEvent('memory:royal_edict') ? '<br><br>你想起焦黑密詔中並列的兩枚王印。這裡的徽紋與它們相同，卻更年輕，也更完整；兩族並肩的年代，或許遠比那些批註更早。' : ''),
+                onEnter: () => { completeEvent(OATH_MURAL_EVENT); }, explorationGain: 5,
+                choices: [
+                    { text: '返回誓言迴廊', nextId: 'oath_corridor' },
+                    { text: '返回地底祭壇', nextId: 'grace_2' }
+                ]
+            },
+            'broken_oracle': {
+                id: 'broken_oracle', title: '破碎神諭碑', requiresOathAccess: true,
+                text: '金色碑文宣告：「雙指奉無上意志之名，自古老神人血裔中選召承位者。得至高權柄之人，當使萬族同歸神聖秩序。」碑側還刻著各家族獻禮的名目，像一場曾被鄭重迎接的盛典。<br><br>更低處，有人用細刃補了一行小字：「名單公佈後，使者不再交換禮物，只攜帶索要效忠的書信。選召的第三年，城外第一次埋下同盟的死者。」那行字被刮過兩遍，仍未完全消失。',
+                onEnter: () => { completeEvent(OATH_ORACLE_EVENT); }, explorationGain: 5,
+                choices: [
+                    { text: '返回誓言迴廊', nextId: 'oath_corridor' },
+                    { text: '返回地底祭壇', nextId: 'grace_2' }
+                ]
+            },
+            'oath_token_altar': {
+                id: 'oath_token_altar', title: '交錯徽記的祭壇', requiresOathAccess: true,
+                text: '矮小祭壇沒有神像，只有一道容納兩枚徽記的凹槽。你從積灰中拾起一枚褪金的信物，兩道相扣的紋路仍能嚴絲合縫地嵌回原處。它在掌心停留時，石壁間彷彿響起一聲很輕的笑。或許在背包中細讀它，能想起更多。',
+                afterAcquisition: { text: '祭壇上的凹槽已空，交錯的徽記仍留在石面上。信物已被你取走；那句未盡的誓詞，仍可在背包中細讀。', itemGain: null },
+                itemGain: FADED_OATH_TOKEN, explorationGain: 0,
+                choices: [
+                    { text: '返回誓言迴廊', nextId: 'oath_corridor' },
+                    { text: '返回地底祭壇', nextId: 'grace_2' }
+                ]
+            },
+            'memory_stone_court': {
+                id: 'memory_stone_court', title: '石庭的約定', requiresOathAccess: true,
+                entryCondition: () => hasCompletedEvent('memory:faded_oath_token'),
+                text: '石廊在眼前短暫恢復了潔白。兩名女子仍坐在庭階上，信物擱在她們相觸的手旁。你記得一人說過族人的安危，另一人說過不願再受他人擺佈；此刻，兩種願望尚能安穩地放在同一句誓言裡。<br><br>庭門外的腳步聲漸近，殘影便散了。你仍聽不清她們的名字，也想不起自己為何會記得這一幕。',
+                onEnter: () => { completeEvent('chapter3:stone_court:visited'); }, explorationGain: 0,
+                choices: [
+                    { text: '返回誓言迴廊', nextId: 'oath_corridor' },
+                    { text: '返回地底祭壇', nextId: 'grace_2' }
+                ]
+            },
+            'npc_loth_queens': {
+                id: 'npc_loth_queens', title: '洛斯・未盡的回答',
+                text: '洛斯的指節在石柱上停了很久。「她們不是生來的仇敵。年輕時，也曾把對方當作能託付誓言的人。宵眼女王想替家族爭得至高的權柄；瑪莉卡身後那些稀人，卻把能否安穩活下去的盼望都交到了她手裡。」<br><br>「她們曾相信，力量可以保護自己珍視的一切。直到有一天，力量要求她們先捨棄那些東西。」他轉過臉，灰布下的雙眼仍朝著迴廊。「至於王城最後一日……今日，我只能說到這裡。」',
+                onEnter: () => { completeEvent('npc:loth:discussed_queens'); }, explorationGain: 0,
+                choices: [
+                    { text: '繼續與洛斯交談', nextId: 'npc_loth' },
+                    { text: '返回地底祭壇', nextId: 'grace_2' }
+                ]
+            },
+            'war_memorial_gate': {
+                id: 'war_memorial_gate', title: '戰爭紀念廳門前', chapterTitle: '第四章預告｜尚未開放', requiresOathAccess: true,
+                entryCondition: hasOathClues,
+                text: '迴廊盡頭的重門緊緊閉合，黑焰灼燒的痕跡穿過兩族曾經並立的徽紋。門旁散落著未刻完姓名的紀念石，像有人急於記下失去的一切，卻始終未能寫完。<br><br>更深處的記憶仍被封住。那些焰痕或許通向王城陷落、誓言分歧的年代；此刻，你可以帶著已知的片段返回祭壇，向洛斯求證，或在賜福歇息。',
+                explorationGain: 5,
+                choices: [
+                    { text: '返回誓言迴廊', nextId: 'oath_corridor' },
                     { text: '返回地底祭壇', nextId: 'grace_2' }
                 ]
             }
         };
+
+        function hasOathClues() {
+            return hasCompletedEvent(OATH_MURAL_EVENT) && hasCompletedEvent(OATH_ORACLE_EVENT) && hasCompletedEvent('memory:faded_oath_token');
+        }
+
+        function canEnterOathCorridor() {
+            return hasItem('royal_seal') || hasCompletedEvent(OATH_DOOR_OPEN_EVENT);
+        }
 
         function getTotalPower() {
             let total = gameState.power;
@@ -1999,6 +2095,15 @@
         }
 
         function renderNode(nodeId, options) {
+            if (storyTree[nodeId]?.requiresOathAccess && !canEnterOathCorridor()) {
+                showToast('封印仍未解除，需要斷裂的王室印記。');
+                nodeId = 'grace_2';
+                options = { restore: true };
+            }
+            if (storyTree[nodeId]?.entryCondition && !storyTree[nodeId].entryCondition()) {
+                nodeId = 'oath_corridor';
+                options = { restore: true };
+            }
             // Guard the victory route too, including stale combat callbacks.
             if (nodeId === 'win' && hasCompletedEvent(GUARDIAN_DEFEATED_EVENT) && !options?.restore) {
                 nodeId = 'corridor';
@@ -2022,6 +2127,11 @@
                 node = { ...node, ...node.afterAcquisition };
             }
 
+            if (nodeId === 'oath_corridor_door' && hasCompletedEvent(OATH_DOOR_OPEN_EVENT)) node = { ...node, ...node.afterOpen };
+            if (nodeId === 'oath_token_altar' && (hasItem(FADED_OATH_TOKEN.id) || hasCompletedEvent(OATH_TOKEN_EVENT))) {
+                completeEvent(OATH_TOKEN_EVENT);
+                node = { ...node, ...node.afterAcquisition };
+            }
             const restore = options && options.restore;
             gameState.currentNode = nodeId;
 
@@ -2038,6 +2148,7 @@
                 if (node.itemGain && !hasItem(node.itemGain.id)) {
                     gameState.inventory.push(Object.assign({}, node.itemGain));
                     if (node.itemGain.id === 'rusted_sword') completeEvent(SWORD_ACQUIRED_EVENT);
+                    if (node.itemGain.id === FADED_OATH_TOKEN.id) completeEvent(OATH_TOKEN_EVENT);
                     acquiredItem = node.itemGain;
                     showToast('獲得道具：' + node.itemGain.name, false, node.itemGain);
                 }
@@ -2129,7 +2240,8 @@
                     const btn = document.createElement('button');
                     btn.className = 'choice-btn';
                     
-                    if (choice.requiredItem && !hasItem(choice.requiredItem)) {
+                    if (choice.requiredItem && !hasItem(choice.requiredItem)
+                        && !(choice.unlockedByEvent && hasCompletedEvent(choice.unlockedByEvent))) {
                         btn.disabled = true;
                         const itemNames = {
                             'gate_key': '地下室鑰匙',
