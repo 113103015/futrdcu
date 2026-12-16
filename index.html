@@ -875,6 +875,7 @@
         const LOTH_ORDER_EVENT = 'npc:loth:asked_order';
         const LOTH_PENDANT_EVENT = 'npc:loth:shown_pendant';
         const LOTH_EDICT_EVENT = 'npc:loth:shared_edict';
+        const SWORD_ACQUIRED_EVENT = 'item:rusted_sword:acquired';
         const KEY_NOTICES_READY = 'ui:key_notifications:v1';
         const KEY_ITEM_NOTICES = Object.freeze({
             gate_key: '沉重的舊鑰匙，可用來開啟長廊底部的青銅大門。',
@@ -970,6 +971,11 @@
             'get_sword': {
                 id: 'get_sword',
                 text: '你在屍體手中找到了一把『生鏽的直劍』，握住劍柄的瞬間，熟悉的重量讓你想起某些片段...',
+                afterAcquisition: {
+                    text: '這具守衛遺骸手中的直劍早已被你取走。',
+                    itemGain: null,
+                    explorationGain: 0
+                },
                 explorationGain: 5,
                 itemGain: {
                     id: 'rusted_sword',
@@ -2010,6 +2016,11 @@
             if (nodeId === 'corridor' && hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)) {
                 node = { ...node, ...node.afterDefeat };
             }
+            if (nodeId === 'get_sword' && (hasItem('rusted_sword') || hasCompletedEvent(SWORD_ACQUIRED_EVENT))) {
+                // Ownership also recognizes pre-flag V2 saves, without resetting item memory state.
+                completeEvent(SWORD_ACQUIRED_EVENT);
+                node = { ...node, ...node.afterAcquisition };
+            }
 
             const restore = options && options.restore;
             gameState.currentNode = nodeId;
@@ -2026,6 +2037,7 @@
 
                 if (node.itemGain && !hasItem(node.itemGain.id)) {
                     gameState.inventory.push(Object.assign({}, node.itemGain));
+                    if (node.itemGain.id === 'rusted_sword') completeEvent(SWORD_ACQUIRED_EVENT);
                     acquiredItem = node.itemGain;
                     showToast('獲得道具：' + node.itemGain.name, false, node.itemGain);
                 }
