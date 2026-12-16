@@ -832,6 +832,12 @@
 
     <script>
         const MAX_HP = 100;
+        const STONE_COURT_BATTLE_EVENT = 'memory:stone_court_battle:completed';
+        let memorySession = null; // Never serialized or inserted into the real inventory.
+        const COMBAT_ENEMIES = Object.freeze({
+            guardian: Object.freeze({ name: '守靈犬', maxHp: 80, normal: 12, heavy: 30 }),
+            vanguard: Object.freeze({ name: '黃金軍先鋒', maxHp: 90, normal: 10, heavy: 25 })
+        });
         let combatResult = '';
         let combat = null; // Enemy HP is encounter-local; player HP and enemy phase are saved.
         const GUARDIAN_DEFEATED_EVENT = 'boss:guardian_hound:defeated';
@@ -991,7 +997,7 @@
                 itemGain: {
                     id: 'rusted_sword',
                     name: '生鏽的直劍',
-                    desc: '已經生鏽的直劍，從枯骨手中獲得。沒有裝飾。',
+                    desc: '已經生鏽的直劍，從枯骨手中獲得。沒有裝飾。內彎的劍鍔下，劍脊旁留著一道與鏽斑不同的淡金燒灼痕。',
                     isWeapon: true,
                     power: 15,
                     isUnread: true,
@@ -1106,6 +1112,7 @@
                     { text: '提起密詔中兩族交好的記載', nextId: 'npc_loth_edict', condition: () => hasCompletedEvent('memory:royal_edict') },
                     { text: '詢問封印門與下一段道路', nextId: 'npc_loth_seal' },
                     { text: '談起石庭中的兩名女子', nextId: 'npc_loth_queens', importance: 'memory', condition: () => hasCompletedEvent(OATH_MURAL_EVENT) && hasCompletedEvent(OATH_ORACLE_EVENT) && hasCompletedEvent('memory:royal_edict') && hasCompletedEvent('memory:faded_oath_token') },
+                    { text: '我看見了燃燒的石庭。', nextId: 'npc_loth_burning_court', importance: 'memory', condition: () => hasCompletedEvent(STONE_COURT_BATTLE_EVENT) },
                     { text: '結束對話，返回祭壇', nextId: 'grace_2' }
                 ]
             },
@@ -1230,6 +1237,8 @@
                 text: '石廊在眼前短暫恢復了潔白。兩名女子仍坐在庭階上，信物擱在她們相觸的手旁。你記得一人說過族人的安危，另一人說過不願再受他人擺佈；此刻，兩種願望尚能安穩地放在同一句誓言裡。<br><br>庭門外的腳步聲漸近，殘影便散了。你仍聽不清她們的名字，也想不起自己為何會記得這一幕。',
                 onEnter: () => { completeEvent('chapter3:stone_court:visited'); }, explorationGain: 0,
                 choices: [
+                    { text: '深入這段記憶', action: 'enterStoneCourtMemory', importance: 'memory', condition: () => !hasCompletedEvent(STONE_COURT_BATTLE_EVENT) },
+                    { text: '重溫燃燒石庭的線索', action: 'enterStoneCourtMemory', importance: 'memory', condition: () => hasCompletedEvent(STONE_COURT_BATTLE_EVENT) },
                     { text: '返回誓言迴廊', nextId: 'oath_corridor' },
                     { text: '返回地底祭壇', nextId: 'grace_2' }
                 ]
@@ -1238,6 +1247,15 @@
                 id: 'npc_loth_queens', title: '洛斯・未盡的回答',
                 text: '洛斯的指節在石柱上停了很久。「她們不是生來的仇敵。年輕時，也曾把對方當作能託付誓言的人。宵眼女王想替家族爭得至高的權柄；瑪莉卡身後那些稀人，卻把能否安穩活下去的盼望都交到了她手裡。」<br><br>「她們曾相信，力量可以保護自己珍視的一切。直到有一天，力量要求她們先捨棄那些東西。」他轉過臉，灰布下的雙眼仍朝著迴廊。「至於王城最後一日……今日，我只能說到這裡。」',
                 onEnter: () => { completeEvent('npc:loth:discussed_queens'); }, explorationGain: 0,
+                choices: [
+                    { text: '繼續與洛斯交談', nextId: 'npc_loth' },
+                    { text: '返回地底祭壇', nextId: 'grace_2' }
+                ]
+            },
+            'npc_loth_burning_court': {
+                id: 'npc_loth_burning_court', title: '洛斯・火光之後',
+                text: '洛斯猛然抬起頭，手指緊緊扣住石柱的缺口。「原來你已經想起那道火光……那把劍，我本以為世上再不會有人認出它。」他停了很久，才鬆開手。「別急著替殘影安上名字。有人曾冒著火保存那些記錄，你能帶著它們走到這裡，便已足夠。」你問起那聲呼喊，他卻將臉轉回陰影，不再回答。',
+                explorationGain: 0,
                 choices: [
                     { text: '繼續與洛斯交談', nextId: 'npc_loth' },
                     { text: '返回地底祭壇', nextId: 'grace_2' }
@@ -1298,6 +1316,7 @@
         }
 
         function resetGameState() {
+            memorySession = null;
             combatResult = '';
             combat = null;
             gameState.hp = MAX_HP;
@@ -1691,6 +1710,7 @@
         function loadGame() {
             const savedState = readSave();
             if (!isValidSave(savedState)) return false;
+            memorySession = null;
             combat = null;
             Object.assign(gameState, savedState);
             gameState.hasSeenRelicTutorial = savedState.hasSeenRelicTutorial === true
@@ -1703,6 +1723,7 @@
         }
 
         function openInventory() {
+            if (memorySession) return;
             currentInventoryView = 'category';
             selectedCategory = null;
             selectedItem = null;
@@ -1782,6 +1803,7 @@
         };
 
         window.goToDetail = function(itemId) {
+            if (memorySession) return;
             selectedItem = gameState.inventory.find(item => item.id === itemId);
             if (selectedItem) {
                 currentInventoryView = 'detail';
@@ -1790,7 +1812,7 @@
         };
 
         function renderDetailView(content) {
-            if (!selectedItem) return;
+            if (memorySession || !selectedItem) return;
             
             let html = '<div class="item-detail-view">';
             html += `<div class="item-detail-name ${selectedItem.isWeapon ? 'weapon-name' : 'relic-name'}">${selectedItem.name}</div>`;
@@ -1820,6 +1842,9 @@
                 saveGame();
             }
             
+            if (selectedItem.id === FADED_OATH_TOKEN.id && hasCompletedEvent('memory:faded_oath_token')) {
+                html += `<button class="back-btn" onclick="beginStoneCourtMemory()">${hasCompletedEvent(STONE_COURT_BATTLE_EVENT) ? '重溫燃燒石庭的線索' : '深入這段記憶'}</button>`;
+            }
             html += '</div>';
             html += '<button class="back-btn" onclick="window.goToListFromDetail()">返回列表</button>';
             html += '<button class="modal-close-btn" onclick="closeInventory()">關閉背包</button>';
@@ -1834,6 +1859,7 @@
 
         window.equipItem = function(itemId, event) {
             event.stopPropagation();
+            if (memorySession) return;
             const item = gameState.inventory.find(i => i.id === itemId);
             if (!item || !item.isWeapon) return;
             
@@ -1869,6 +1895,21 @@
         }
 
         function updateQuickEquipment() {
+            document.getElementById('inventory-btn').disabled = !!memorySession;
+            document.getElementById('quick-shield').disabled = !!memorySession;
+            if (memorySession) {
+                for (const [slot, name, status] of [
+                    ['weapon', '黑焰鍛造的王城長劍', '記憶裝備 · 攻擊 20'],
+                    ['consumable', '緋紅藥瓶', `記憶藥瓶：${memorySession.flask.quantity}`],
+                    ['shield', '雙族盟誓之盾', '記憶裝備 · 主動防禦減傷 30%']
+                ]) {
+                    const button = document.getElementById('quick-' + slot);
+                    button.disabled = true;
+                    button.querySelector('.quick-slot-name').textContent = name;
+                    button.querySelector('.quick-slot-state').textContent = status;
+                }
+                return;
+            }
             const { weapon, consumable, shield } = getQuickEquipment();
             for (const [slot, item, emptyState] of [
                 ['weapon', weapon, '未裝備 · 開啟武器庫'], ['consumable', consumable, '未取得消耗品 · 開啟道具庫']
@@ -1892,6 +1933,7 @@
         }
 
         function openQuickInventory(category) {
+            if (memorySession) return;
             openInventory();
             window.goToList(category);
         }
@@ -1899,6 +1941,7 @@
         document.getElementById('quick-weapon').addEventListener('click', () => openQuickInventory('weapon'));
         document.getElementById('quick-consumable').addEventListener('click', () => openQuickInventory('item'));
         document.getElementById('quick-shield').addEventListener('click', () => {
+            if (memorySession) return;
             updateQuickEquipment();
             const info = document.getElementById('shield-info');
             if (!info.open) info.showModal();
@@ -1914,13 +1957,16 @@
         });
 
         function updatePowerDisplay() {
-            document.getElementById('player-hp').textContent = `HP ${gameState.hp} / ${MAX_HP}`;
-            document.getElementById('player-health').value = gameState.hp;
+            const visibleHp = memorySession ? memorySession.player.hp : gameState.hp;
+            document.getElementById('player-hp').textContent = `HP ${visibleHp} / ${MAX_HP}${memorySession ? '（記憶）' : ''}`;
+            document.getElementById('player-health').value = visibleHp;
             if (combat) renderCombat();
             updateQuickEquipment();
             const powerText = document.getElementById('power-text');
             const totalPower = getTotalPower();
-            if (gameState.equippedWeapon) {
+            if (memorySession) {
+                powerText.textContent = '記憶配置 · 攻擊 20';
+            } else if (gameState.equippedWeapon) {
                 powerText.textContent = `${totalPower} (裝備中: ${gameState.equippedWeapon.name})`;
             } else {
                 powerText.textContent = totalPower;
@@ -1957,20 +2003,36 @@
             renderCombat();
         });
 
+        function getCombatContext() {
+            const memory = combat?.kind === 'memory';
+            return {
+                memory,
+                enemy: COMBAT_ENEMIES[memory ? 'vanguard' : 'guardian'],
+                player: memory ? memorySession.player : gameState,
+                flask: memory ? memorySession.flask : gameState.inventory.find(item => item.id === CRIMSON_FLASK.id),
+                attack: memory ? 20 : 8 + getTotalPower(),
+                weaponName: memory ? '黑焰鍛造的王城長劍' : gameState.equippedWeapon?.name || '徒手'
+            };
+        }
+
         function renderCombat() {
-            if (!combat || !gameState.battle) return;
+            if (!combat) return;
+            const { memory, enemy, player, flask, attack, weaponName } = getCombatContext();
+            if (!player.battle) return;
             document.getElementById('gameUI').classList.add('in-combat');
             document.getElementById('combat-panel').hidden = false;
             document.getElementById('choices-container').hidden = true;
-            document.getElementById('enemy-hp').textContent = `HP ${combat.enemyHp} / 80`;
+            document.getElementById('enemy-name').textContent = enemy.name;
+            document.getElementById('enemy-hp').textContent = `HP ${combat.enemyHp} / ${enemy.maxHp}`;
+            document.getElementById('enemy-health').max = enemy.maxHp;
             document.getElementById('enemy-health').value = combat.enemyHp;
-            const flask = gameState.inventory.find(item => item.id === CRIMSON_FLASK.id);
-            document.getElementById('combat-summary').textContent = `玩家 HP ${gameState.hp}/${MAX_HP} · 武器：${gameState.equippedWeapon?.name || '徒手'} · 攻擊 ${8 + getTotalPower()} · 藥瓶 ${flask?.quantity || 0}`;
-            document.getElementById('enemy-intent').textContent = ['下一次敵人行動：普通攻擊 12 傷害。', '下一次敵人行動：蓄力預告，不造成傷害。', '守靈犬正在蓄力！下一次敵人行動必定重擊，30 傷害。'][gameState.battle.enemyPhase];
-            document.getElementById('enemy-intent').classList.toggle('heavy-warning', gameState.battle.enemyPhase === 2);
+            document.getElementById('combat-summary').textContent = `${memory ? '記憶' : '玩家'} HP ${player.hp}/${MAX_HP} · 武器：${weaponName}${memory ? ' · 盾牌：雙族盟誓之盾' : ''} · 攻擊 ${attack} · 藥瓶 ${flask?.quantity || 0}`;
+            document.getElementById('enemy-intent').textContent = [`下一次敵人行動：普通攻擊 ${enemy.normal} 傷害。`, '下一次敵人行動：蓄力預告，不造成傷害。', `${enemy.name}正在蓄力！下一次敵人行動必定重擊，${enemy.heavy} 傷害。`][player.battle.enemyPhase];
+            document.getElementById('enemy-intent').classList.toggle('heavy-warning', player.battle.enemyPhase === 2);
+            document.getElementById('combat-intro').textContent = `${enemy.name}循環：普通攻擊 → 蓄力預告 → 蓄力重擊。${memory ? '記憶配置不影響現實。' : ''}`;
             const turn = combat.turnNumber || 1;
             document.getElementById('combat-turn').textContent = `第 ${combat.locked ? Math.max(1, turn - 1) : turn} 回合｜${combat.locked ? '行動結算中' : '請選擇行動（玩家階段）'}`;
-            document.getElementById('combat-notice').textContent = combat.notice || (!flask || flask.quantity === 0 ? '緋紅藥瓶已耗盡，請返回賜福補充' : '');
+            document.getElementById('combat-notice').textContent = combat.notice || (!flask || flask.quantity === 0 ? (memory ? '記憶中的緋紅藥瓶已耗盡' : '緋紅藥瓶已耗盡，請返回賜福補充') : '');
             const turns = combat.turns || [];
             const summary = document.getElementById('last-turn-summary');
             summary.replaceChildren();
@@ -1990,29 +2052,42 @@
             }
         }
 
-        function startCombat() {
-            if (gameState.currentNode !== 'corridor' || combat || gameState.battle || tutorialVisible) return false;
-            if (hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)) { renderNode('corridor', { restore: true }); return false; }
-            if (gameState.hp <= 0) { renderNode('death'); return false; }
+        function startCombat(enemyId = 'guardian') {
+            const memory = enemyId === 'vanguard';
+            if (combat || tutorialVisible || gameState.battle) return false;
+            if (memory) {
+                if (!memorySession || memorySession.stage !== 'fire' || hasCompletedEvent(STONE_COURT_BATTLE_EVENT)) return false;
+                memorySession.player = { hp: MAX_HP, battle: { enemyPhase: 0 } };
+                memorySession.flask = { quantity: 3 };
+                memorySession.stage = 'battle';
+            } else {
+                if (memorySession || gameState.currentNode !== 'corridor') return false;
+                if (hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)) { renderNode('corridor', { restore: true }); return false; }
+                if (gameState.hp <= 0) { renderNode('death'); return false; }
+                gameState.battle = { enemyPhase: 0 };
+            }
             clearTimeout(renderTimer);
             combatResult = '';
             clearTimeout(toastTimer);
             document.getElementById('toast').classList.remove('visible');
             closeInventory();
-            gameState.battle = { enemyPhase: 0 };
-            combat = { enemyHp: 80, locked: false, log: ['迎戰守靈犬！敵人循環：普通攻擊 → 蓄力 → 重擊。'] };
-            saveGame();
+            const enemy = COMBAT_ENEMIES[memory ? 'vanguard' : 'guardian'];
+            combat = { kind: memory ? 'memory' : 'real', enemyHp: enemy.maxHp, locked: false, log: [`迎戰${enemy.name}！敵人循環：普通攻擊 → 蓄力 → 重擊。`] };
+            if (!memory) saveGame();
+            updatePowerDisplay();
             renderCombat();
             return true;
         }
 
         function performCombatAction(action, encounter = combat) {
-            if (!combat || encounter !== combat || combat.locked || !gameState.battle || tutorialVisible
-                || gameState.currentNode !== 'corridor' || hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)
+            if (!combat || encounter !== combat || combat.locked || tutorialVisible
                 || !['attack', 'defend', 'heal'].includes(action)) return false;
-            const flask = gameState.inventory.find(item => item.id === CRIMSON_FLASK.id);
-            if (action === 'heal' && (!flask || flask.quantity <= 0 || gameState.hp === MAX_HP)) {
-                combat.notice = gameState.hp === MAX_HP ? '生命值已滿，無須使用藥瓶' : '緋紅藥瓶已耗盡，請返回賜福補充';
+            const { memory, enemy, player, flask, attack } = getCombatContext();
+            if (!player.battle || (memory
+                ? memorySession.stage !== 'battle' || hasCompletedEvent(STONE_COURT_BATTLE_EVENT)
+                : gameState.currentNode !== 'corridor' || hasCompletedEvent(GUARDIAN_DEFEATED_EVENT))) return false;
+            if (action === 'heal' && (!flask || flask.quantity <= 0 || player.hp === MAX_HP)) {
+                combat.notice = player.hp === MAX_HP ? '生命值已滿，無須使用藥瓶' : (memory ? '記憶中的緋紅藥瓶已耗盡' : '緋紅藥瓶已耗盡，請返回賜福補充');
                 renderCombat();
                 return false;
             }
@@ -2020,53 +2095,128 @@
             combat.notice = '';
             const entry = { number: combat.turnNumber || 1, player: '', enemy: '' };
             if (action === 'attack') {
-                const damage = 8 + getTotalPower();
+                const damage = attack;
                 combat.enemyHp = Math.max(0, combat.enemyHp - damage);
                 combat.log.push(`普通攻擊造成 ${damage} 傷害。`);
             } else if (action === 'heal') {
-                const beforeHp = gameState.hp;
-                const healed = Math.min(35, MAX_HP - gameState.hp);
-                gameState.hp += healed;
+                const beforeHp = player.hp;
+                const healed = Math.min(35, MAX_HP - player.hp);
+                player.hp += healed;
                 flask.quantity--;
-                combat.notice = `已使用緋紅藥瓶，恢復 ${healed} HP（${beforeHp} → ${gameState.hp}），剩餘 ${flask.quantity} 瓶。`;
+                combat.notice = `已使用緋紅藥瓶，恢復 ${healed} HP（${beforeHp} → ${player.hp}），剩餘 ${flask.quantity} 瓶。`;
                 combat.log.push(combat.notice);
             } else combat.log.push('你選擇防禦，減傷只在本回合生效。');
             entry.player = combat.log.at(-1);
             if (combat.enemyHp === 0) {
-                entry.enemy = '守靈犬已被擊敗，未能反擊。';
+                entry.enemy = `${enemy.name}已被擊敗，未能反擊。`;
                 recordCombatTurn(entry);
+                if (memory) { finishStoneCourtMemory(true); return true; }
                 combatResult = combat.log.at(-1) + '\n守靈犬已被擊敗！敵人無法反擊。';
                 showToast(combatResult);
                 renderNode('win');
                 return true;
             }
-            const phase = gameState.battle.enemyPhase;
+            const phase = player.battle.enemyPhase;
             if (phase === 1) {
-                combat.log.push('守靈犬正在蓄力，本次不造成傷害！下次必定發動重擊，請準備防禦。');
+                combat.log.push(`${enemy.name}正在蓄力，本次不造成傷害！下次必定發動重擊，請準備防禦。`);
                 if (action === 'defend') entry.player = '防禦：本回合敵人蓄力，減少 0 傷害。';
             }
             else {
                 const shield = getQuickEquipment().shield;
-                const reduction = action === 'defend' ? (shield ? SHIELD_DEFENSE_BY_LEVEL[shield.upgradeLevel ?? 0] / 100 : 0.15) : 0;
-                const damage = Math.max(0, Math.round((phase === 2 ? 30 : 12) * (1 - reduction)));
-                gameState.hp = Math.max(0, gameState.hp - damage);
-                if (action === 'defend') entry.player = `防禦：減少 ${(phase === 2 ? 30 : 12) - damage} 傷害（減傷 ${Math.round(reduction * 100)}%）。`;
-                combat.log.push(`守靈犬${phase === 2 ? '蓄力重擊' : '普通攻擊'}造成 ${damage} 傷害${action === 'defend' ? `（減傷 ${Math.round(reduction * 100)}%）` : ''}。`);
+                const reduction = action === 'defend' ? (memory ? 0.3 : shield ? SHIELD_DEFENSE_BY_LEVEL[shield.upgradeLevel ?? 0] / 100 : 0.15) : 0;
+                const damage = Math.max(0, Math.round((phase === 2 ? enemy.heavy : enemy.normal) * (1 - reduction)));
+                player.hp = Math.max(0, player.hp - damage);
+                if (action === 'defend') entry.player = `防禦：減少 ${(phase === 2 ? enemy.heavy : enemy.normal) - damage} 傷害（減傷 ${Math.round(reduction * 100)}%）。`;
+                combat.log.push(`${enemy.name}${phase === 2 ? '蓄力重擊' : '普通攻擊'}造成 ${damage} 傷害${action === 'defend' ? `（減傷 ${Math.round(reduction * 100)}%）` : ''}。`);
             }
             entry.enemy = combat.log.at(-1);
             recordCombatTurn(entry);
-            gameState.battle.enemyPhase = (phase + 1) % 3;
-            if (gameState.hp === 0) {
+            player.battle.enemyPhase = (phase + 1) % 3;
+            if (player.hp === 0) {
+                if (memory) { finishStoneCourtMemory(false); return true; }
                 combatResult = combat.log.slice(-2).join('\n') + '\nHP 歸零。';
                 renderNode('death'); return true;
             }
             // The complete turn is saved synchronously; the delay only debounces input.
-            saveGame();
+            if (!memory) saveGame();
             updateQuickEquipment();
-            if (document.getElementById('inventory-modal').classList.contains('active')) renderInventoryModal();
+            if (!memory && document.getElementById('inventory-modal').classList.contains('active')) renderInventoryModal();
             updatePowerDisplay();
-            setTimeout(() => { if (combat === encounter && gameState.battle) { combat.locked = false; renderCombat(); } }, 250);
+            setTimeout(() => { if (combat === encounter && player.battle) { combat.locked = false; renderCombat(); } }, 250);
             return true;
+        }
+
+        const STONE_COURT_VICTORY_TEXT = '黃金軍先鋒倒下前，最後一道耀眼的金光擦過你的黑焰鍛劍。劍刃沒有折斷，卻留下淡金色的燒灼痕。那條熟悉的鑄造脊線，在火光中與鏽蝕直劍的輪廓重合。<br><br>遠處有人喊道：「別再戀戰了！把記錄帶走……不能讓他們連我們存在過的證明都抹去！」<br><br>你轉過身。面容尚未映入眼底，石庭便隨著那聲呼喊碎裂。';
+
+        function beginStoneCourtMemory() {
+            if (memorySession || combat || gameState.battle || tutorialVisible || gameState.hp <= 0
+                || !canEnterOathCorridor() || !hasCompletedEvent('memory:faded_oath_token')) return false;
+            const previousNode = gameState.currentNode;
+            gameState.currentNode = 'oath_corridor';
+            if (!saveGame()) { gameState.currentNode = previousNode; return false; }
+            clearTimeout(renderTimer);
+            closeInventory();
+            document.getElementById('shield-info').close();
+            clearTimeout(toastTimer); document.getElementById('toast').classList.remove('visible');
+            memorySession = { stage: hasCompletedEvent(STONE_COURT_BATTLE_EVENT) ? 'recap' : 'peace', player: { hp: MAX_HP, battle: { enemyPhase: 0 } }, flask: { quantity: 3 } };
+            renderStoneCourtMemory();
+            return true;
+        }
+
+        function finishStoneCourtMemory(won) {
+            if (!memorySession || combat?.kind !== 'memory') return;
+            if (won ? combat.enemyHp > 0 : memorySession.player.hp > 0) return;
+            if (won) { completeEvent(STONE_COURT_BATTLE_EVENT); saveGame(); }
+            memorySession.stage = won ? 'won' : 'lost';
+            combat = null;
+            renderStoneCourtMemory();
+        }
+
+        function stoneCourtReturnText() {
+            if (!hasCompletedEvent(STONE_COURT_BATTLE_EVENT)) return '火光退回薄薄的金紋，誓言迴廊的冷風重新拂過掌心。';
+            let swordText;
+            if (hasItem('rusted_sword')) swordText = gameState.equippedWeapon?.id === 'rusted_sword'
+                ? '現實中手握的直劍依然鏽蝕，劍脊旁的淡金灼痕卻與記憶中的傷痕一致。'
+                : '背包裡的直劍依然鏽蝕；你翻看劍脊，那道淡金灼痕與記憶中的傷痕一致。';
+            else swordText = gameState.visitedNodes.includes('get_sword') || hasCompletedEvent(SWORD_ACQUIRED_EVENT)
+                ? '你想起先前所見的鏽蝕直劍。內彎的劍鍔與淡金灼痕，原來都留著同一段過去的輪廓。'
+                : '你記下了劍的輪廓與淡金灼痕。若在現實中遇見鏽蝕的王城直劍，你知道該尋找哪一道傷痕。';
+            return '你在誓言迴廊醒來，信物仍握在手中。' + swordText + '那不是遠處旁觀的戰爭——你曾親身踏過那片火光。但呼喊你的聲音，仍沒有名字。';
+        }
+
+        function leaveStoneCourtMemory() {
+            if (!memorySession) return;
+            memorySession = null; combat = null;
+            renderNode('oath_corridor', { restore: true, memoryReturn: true });
+            updatePowerDisplay();
+        }
+
+        function renderStoneCourtMemory() {
+            if (!memorySession) return;
+            clearTimeout(renderTimer);
+            document.getElementById('gameUI').classList.remove('in-combat');
+            document.getElementById('combat-panel').hidden = true;
+            document.getElementById('choices-container').hidden = false;
+            document.getElementById('image-container').classList.remove('visible');
+            document.getElementById('scene-title').textContent = '殘響記憶：燃燒的石庭';
+            const stage = memorySession.stage;
+            const chapter = document.getElementById('scene-chapter'); chapter.hidden = false;
+            chapter.textContent = stage === 'lost' ? '記憶崩解' : stage === 'won' || stage === 'recap' ? '永久線索｜黃金灼痕' : '記憶｜' + (stage === 'peace' ? '和平石庭' : '戰火中的石庭');
+            const text = document.getElementById('text-display'); text.classList.remove('grace-active'); text.classList.add('visible');
+            text.innerHTML = stage === 'peace'
+                ? '完好的石庭沐在日光裡，兩名年輕女子並肩低語。一人把雙族信物放在另一人掌中，沒有戒備。庭門旁，一面完整古盾映出兩枚相扣的家徽。忽然，盾上的日光變成了火色，笑聲被鐵器撞擊聲截斷。'
+                : stage === 'fire'
+                ? '你低頭，看見自己握著一把完好精良的王城長劍。黑焰沿著劍脊無聲流動——那是宵眼女王麾下戰士淬劍的火。內彎的劍鍔與鑄造脊線，與現實的生鏽直劍有著相同輪廓，卻還沒有金色灼傷。<br><br>左臂的完整盾牌刻著兩族交好的盟誓徽記，正是守誓軍的制式。它與現實的舊王城殘盾屬於同一種樣式，未必出自同一雙手。石庭另一端，黃金軍先鋒拖著長兵逼近，火焰已封住你身後的廊柱。'
+                : stage === 'lost' ? '你無法承受記憶的衝擊，燃燒的石庭在眼前崩解。' : STONE_COURT_VICTORY_TEXT;
+            const choices = document.getElementById('choices-container'); choices.replaceChildren();
+            const actions = stage === 'peace'
+                ? [['追隨扭曲的火光', () => { memorySession.stage = 'fire'; renderStoneCourtMemory(); }]]
+                : stage === 'fire' ? [['迎戰黃金軍先鋒', () => startCombat('vanguard')]]
+                : stage === 'lost' ? [['重新挑戰記憶', () => { memorySession.stage = 'fire'; renderStoneCourtMemory(); }]] : [];
+            actions.push(['返回現實', leaveStoneCourtMemory]);
+            actions.forEach(([label, handler]) => { const button = document.createElement('button'); button.className = 'choice-btn'; button.textContent = label; button.onclick = handler; choices.appendChild(button); });
+            updatePowerDisplay();
+            choices.querySelector('button').focus();
         }
 
         function renderSceneHeading(node, nodeId) {
@@ -2095,6 +2245,7 @@
         }
 
         function renderNode(nodeId, options) {
+            if (memorySession) { memorySession = null; combat = null; }
             if (storyTree[nodeId]?.requiresOathAccess && !canEnterOathCorridor()) {
                 showToast('封印仍未解除，需要斷裂的王室印記。');
                 nodeId = 'grace_2';
@@ -2211,6 +2362,7 @@
                 }
 
                 textDisplay.innerHTML = typeof node.getText === 'function' ? node.getText() : node.text;
+                if (options?.memoryReturn) { const echo = document.createElement('p'); echo.textContent = stoneCourtReturnText(); textDisplay.appendChild(echo); }
                 if (nodeId === 'win' || nodeId === 'death') {
                     const title = document.createElement('h2');
                     title.className = 'battle-result-title';
@@ -2254,7 +2406,9 @@
                     }
                     
                     decorateChoice(btn, choice, nodeId, index);
-                    if (choice.action === 'claimShield') {
+                    if (choice.action === 'enterStoneCourtMemory') {
+                        btn.onclick = beginStoneCourtMemory;
+                    } else if (choice.action === 'claimShield') {
                         btn.onclick = () => {
                             if (acquireRoyalShield()) renderNode('corridor', { restore: true });
                         };
