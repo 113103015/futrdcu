@@ -615,6 +615,7 @@
         #combat-log { max-height: 280px; overflow-y: auto; margin-top: 10px; padding-left: 24px; }
         #combat-log[hidden] { display: none; }
         #combat-history-toggle { margin-top: 10px; padding: 8px 12px; }
+        .battle-result-title.defeat-title { color: #a84646; }
         .battle-result-title { color: #b89650; font-size: 24px; margin-bottom: 8px; }
 
         .shield-info {
@@ -839,6 +840,17 @@
             captain: Object.freeze({ name: '黑焰禁衛長・維爾薩', maxHp: 150, normal: 16, heavy: 38 }),
             vanguard: Object.freeze({ name: '黃金軍先鋒', maxHp: 90, normal: 10, heavy: 25 })
         });
+        const COMBAT_FAILURES = Object.freeze({
+            guardian: { title: 'YOU DIED', text: '你的武藝尚未恢復，妖獸的利齒咬碎了你的頸脖。意識隨著最後一聲低吼，沉入無盡的黑暗。', button: '於賜福處甦醒' },
+            captain: { title: 'YOU DIED', text: '維爾薩的黑焰長劍突破了你的防禦。昔日同袍的誓言，如今化作奪去你性命的烈火。當視野逐漸黯淡，他仍獨自守著那道門。', button: '於賜福處甦醒' },
+            vanguard: { title: 'MEMORY SHATTERED', text: '黃金軍先鋒的劍刃突破了你的防線。燃燒的石庭逐漸扭曲，昔日的景象再次消散於黑暗之中。', button: '從記憶中甦醒' },
+            unknown: { title: 'YOU DIED', text: '你倒在冰冷的石地上。最後一絲光芒遠去，意識沉入黑暗。', button: '於賜福處甦醒' }
+        });
+        function combatFailure(enemyId) { return Object.hasOwn(COMBAT_FAILURES, enemyId) ? COMBAT_FAILURES[enemyId] : COMBAT_FAILURES.unknown; }
+        function prependFailureTitle(container, enemyId) {
+            const title = document.createElement('h2'); title.className = 'battle-result-title defeat-title';
+            title.textContent = combatFailure(enemyId).title; container.prepend(title);
+        }
         let combatResult = '';
         let combat = null; // Enemy HP is encounter-local; player HP and enemy phase are saved.
         const GUARDIAN_DEFEATED_EVENT = 'boss:guardian_hound:defeated';
@@ -928,7 +940,7 @@
             grace_2: ['地底祭壇', '最後的守誓者'], oath_corridor_door: ['誓言迴廊封印門']
         };
         const OPTION_HINTS = {
-            main: ['◆', '主線推進'], key: ['✦', '關鍵事件'], memory: ['◈', '歷史線索'],
+            grace: ['✧', '賜福'], main: ['◆', '主線推進'], key: ['✦', '關鍵事件'], memory: ['◈', '歷史線索'],
             danger: ['⚔', '戰鬥／危險'], locked: ['🔒', '條件不足']
         };
         const SCENE_OPTION_HINTS = {
@@ -1065,10 +1077,10 @@
             },
             'death': {
                 id: 'death',
-                text: '【YOU DIED】你的武藝尚未恢復，妖獸輕易地咬碎了你的頸脖。眼前陷入無盡的黑暗...',
+                getText: () => combatFailure(gameState.defeatedBy).text,
                 explorationGain: 0,
                 choices: [
-                    { text: '從最後的賜福復活', action: 'loadSave' }
+                    { text: '於賜福處甦醒', action: 'loadSave' }
                 ]
             },
             'open_gate': {
@@ -1299,6 +1311,7 @@
                 text: '整齊的新石砌在舊牆上，將一道道黑焰裂痕遮進牆縫。廳中央的征服碑覆著金箔，碑後卻有守衛用短劍刻下的細字。兩種字跡隔著一層薄石，記錄同一日。北側的禁衛軍文書室半掩著門，灰燼從門檻下緩緩流出。',
                 explorationGain: 0,
                 choices: [
+                    { text: '查看戰爭紀念廳的賜福', nextId: 'grace_3', importance: 'grace' },
                     { text: '調查黃金律法的征服碑文', nextId: 'conquest_stele', importance: 'memory' },
                     { text: '調查守衛的私人戰爭記錄', nextId: 'guard_war_record', importance: 'memory' },
                     { text: '前往禁衛軍文書室', nextId: 'royal_guard_archive', importance: 'main' },
@@ -1307,6 +1320,20 @@
                     { text: '返回誓言迴廊', nextId: 'oath_corridor' },
                     { text: '返回地底祭壇', nextId: 'grace_2' }
                 ]
+            },
+            'grace_3': {
+                title: '戰爭紀念廳的賜福', requiresOathAccess: true, requiresCityFall: true,
+                isGrace: true, requiresRest: true, explorationGain: 0, image: './images/grace.jpg',
+                text: '破損的紀念碑旁，一縷微弱的金色光芒自石縫間浮現。即使此處的歷史已被重新刻寫，賜福仍未完全離去。',
+                choices: [{ text: '在賜福休息', action: 'restAtGrace', importance: 'grace' }, { text: '返回紀念廳', nextId: 'war_memorial_hall' }]
+            },
+            'grace_4': {
+                title: '王座前庭的賜福', requiresFinal: true, isGrace: true, requiresRest: true, explorationGain: 0, image: './images/grace.jpg',
+                text: '通往舊王座的石門前，一道微弱的賜福靜靜燃燒。遠方傳來金屬拖曳石地的聲響，最後的禁衛仍守候在門後。',
+                getText: () => hasCompletedEvent(CAPTAIN_DEFEATED)
+                    ? '通往舊王座的石門前，微弱的賜福依然靜靜燃燒。門後不再傳來金屬拖曳石地的聲響，最後禁衛留下的空甲已歸於寂靜。'
+                    : '通往舊王座的石門前，一道微弱的賜福靜靜燃燒。遠方傳來金屬拖曳石地的聲響，最後的禁衛仍守候在門後。',
+                choices: [{ text: '在賜福休息', action: 'restAtGrace', importance: 'grace' }, { text: '返回前庭', nextId: 'final_throne_approach' }]
             },
             'conquest_stele': {
                 title: '征服碑文', requiresOathAccess: true, requiresCityFall: true,
@@ -1406,6 +1433,7 @@
                 title: '舊王座前庭', chapterTitle: '第五章｜未熄的黑焰', requiresFinal: true,
                 text: '石牆上的黑焰熏痕越過遭刮除的王族徽記。空甲沿著前庭排成最後一道盾列，只有王座門前仍站著一個人。他的披風早已化作灰，甲縫裡的火卻替他守住了輪廓。', explorationGain: 0,
                 choices: [
+                    { text: '查看王座前庭的賜福', nextId: 'grace_4', importance: 'grace' },
                     { text: '調查最後的禁衛軍訓練記錄', nextId: 'captain_training', importance: 'memory' },
                     { text: '接近黑焰禁衛長', nextId: 'captain_encounter', importance: 'danger' },
                     { text: '進入女王密藏', nextId: 'queen_reliquary', importance: 'main', condition: () => hasCompletedEvent(CAPTAIN_FAREWELL) },
@@ -1611,6 +1639,7 @@
             memorySession = null;
             combatResult = '';
             combat = null;
+            delete gameState.defeatedBy;
             gameState.hp = MAX_HP;
             gameState.battle = null;
             gameState.saveVersion = SAVE_VERSION;
@@ -1943,6 +1972,7 @@
             gameState.battle = null;
             gameState.hp = MAX_HP;
             if (gameState.lastGraceNode) restoreFlaskState(gameState, true);
+            delete gameState.defeatedBy;
             // Death changes location, never rolls back inventory or one-time rewards.
             renderNode(gameState.lastGraceNode || 'start', { restore: true });
         }
@@ -1981,6 +2011,7 @@
             if (!(state && typeof state === 'object' && !Array.isArray(state)
                 && Object.hasOwn(storyTree, state.currentNode)
                 && (state.hp === undefined || (Number.isInteger(state.hp) && state.hp >= 0 && state.hp <= MAX_HP))
+                && (state.defeatedBy === undefined || typeof state.defeatedBy === 'string')
                 && (state.battle == null || (typeof state.battle === 'object' && !Array.isArray(state.battle)
                     && Number.isInteger(state.battle.enemyPhase) && state.battle.enemyPhase >= 0 && state.battle.enemyPhase <= 2))
                 && Number.isFinite(state.exploration) && Number.isFinite(state.power)
@@ -2006,6 +2037,7 @@
             if (!isValidSave(savedState)) return false;
             memorySession = null;
             combat = null;
+            delete gameState.defeatedBy;
             Object.assign(gameState, savedState);
             gameState.hasSeenRelicTutorial = savedState.hasSeenRelicTutorial === true
                 || savedState.inventory.some(item => item.id === 'old_pendant');
@@ -2434,6 +2466,7 @@
             player.battle.enemyPhase = (phase + 1) % 3;
             if (player.hp === 0) {
                 if (memory) { finishStoneCourtMemory(false); return true; }
+                gameState.defeatedBy = realEnemyId(); // Capture before renderNode clears the encounter.
                 combatResult = combat.log.slice(-2).join('\n') + '\nHP 歸零。';
                 renderNode('death'); return true;
             }
@@ -2501,19 +2534,20 @@
             document.getElementById('scene-title').textContent = '殘響記憶：燃燒的石庭';
             const stage = memorySession.stage;
             const chapter = document.getElementById('scene-chapter'); chapter.hidden = false;
-            chapter.textContent = stage === 'lost' ? '記憶崩解' : stage === 'won' || stage === 'recap' ? '永久線索｜黃金灼痕' : '記憶｜' + (stage === 'peace' ? '和平石庭' : '戰火中的石庭');
+            chapter.textContent = stage === 'lost' ? combatFailure('vanguard').title : stage === 'won' || stage === 'recap' ? '永久線索｜黃金灼痕' : '記憶｜' + (stage === 'peace' ? '和平石庭' : '戰火中的石庭');
             const text = document.getElementById('text-display'); text.classList.remove('grace-active'); text.classList.add('visible');
             text.innerHTML = stage === 'peace'
                 ? '完好的石庭沐在日光裡，兩名年輕女子並肩低語。一人把雙族信物放在另一人掌中，沒有戒備。庭門旁，一面完整古盾映出兩枚相扣的家徽。忽然，盾上的日光變成了火色，笑聲被鐵器撞擊聲截斷。'
                 : stage === 'fire'
                 ? '你低頭，看見自己握著一把完好精良的王城長劍。黑焰沿著劍脊無聲流動——那是宵眼女王麾下戰士淬劍的火。內彎的劍鍔與鑄造脊線，與現實的生鏽直劍有著相同輪廓，卻還沒有金色灼傷。<br><br>左臂的完整盾牌刻著兩族交好的盟誓徽記，正是守誓軍的制式。它與現實的舊王城殘盾屬於同一種樣式，未必出自同一雙手。石庭另一端，黃金軍先鋒拖著長兵逼近，火焰已封住你身後的廊柱。'
-                : stage === 'lost' ? '你無法承受記憶的衝擊，燃燒的石庭在眼前崩解。' : STONE_COURT_VICTORY_TEXT;
+                : stage === 'lost' ? combatFailure('vanguard').text : STONE_COURT_VICTORY_TEXT;
             const choices = document.getElementById('choices-container'); choices.replaceChildren();
             const actions = stage === 'peace'
                 ? [['追隨扭曲的火光', () => { memorySession.stage = 'fire'; renderStoneCourtMemory(); }]]
                 : stage === 'fire' ? [['迎戰黃金軍先鋒', () => startCombat('vanguard')]]
                 : stage === 'lost' ? [['重新挑戰記憶', () => { memorySession.stage = 'fire'; renderStoneCourtMemory(); }]] : [];
-            actions.push(['返回現實', leaveStoneCourtMemory]);
+            if (stage === 'lost') prependFailureTitle(text, 'vanguard');
+            actions.push([stage === 'lost' ? combatFailure('vanguard').button : '返回現實', leaveStoneCourtMemory]);
             actions.forEach(([label, handler]) => { const button = document.createElement('button'); button.className = 'choice-btn'; button.textContent = label; button.onclick = handler; choices.appendChild(button); });
             updatePowerDisplay();
             choices.querySelector('button').focus();
@@ -2598,6 +2632,7 @@
             }
             if (nodeId === 'claim_marika_letter' && (hasItem(MARIKA_LETTER.id) || hasCompletedEvent(LETTER_ACQUIRED))) { completeEvent(LETTER_ACQUIRED); node = { ...node, ...node.afterAcquisition }; }
             const restore = options && options.restore;
+            const resting = node.isGrace && (!node.requiresRest || options?.rest === true);
             gameState.currentNode = nodeId;
 
             let acquiredItem = null;
@@ -2620,14 +2655,14 @@
                     showToast('獲得道具：' + node.itemGain.name, false, node.itemGain);
                 }
 
-                if (node.isGrace) gameState.lastGraceNode = nodeId;
+                if (resting) gameState.lastGraceNode = nodeId;
                 if (typeof node.onEnter === 'function') node.onEnter();
-                maybeShowNodeTutorials(node, acquiredItem);
+                if (!node.requiresRest) maybeShowNodeTutorials(node, acquiredItem);
                 for (const item of gameState.inventory) {
                     if (!ownedBefore.has(item.id)) registerKeyAcquisition(item);
                 }
 
-                if (node.isGrace) {
+                if (resting) {
                     gameState.hp = MAX_HP;
                     restoreFlaskState(gameState, true);
                     if (saveGame()) showToast('已發現賜福，進度已儲存');
@@ -2637,8 +2672,8 @@
             maybeShowItemTutorials();
             maybeShowKeyNotices();
             updateQuickEquipment();
-            // Continue resumes this scene; only entering a grace changes the respawn point.
-            if (restore || !node.isGrace) saveGame();
+            // Continue resumes this scene; only rest (or legacy grace entry) changes the respawn point.
+            if (restore || !resting) saveGame();
 
             const imageContainer = document.getElementById('image-container');
             const sceneImage = document.getElementById('scene-image');
@@ -2681,8 +2716,8 @@
                 if (options?.memoryReturn) { const echo = document.createElement('p'); echo.textContent = stoneCourtReturnText(); textDisplay.appendChild(echo); }
                 if (nodeId === 'win' || nodeId === 'death') {
                     const title = document.createElement('h2');
-                    title.className = 'battle-result-title';
-                    title.textContent = nodeId === 'win' ? '勝利｜守靈犬已被擊敗' : '你已死亡';
+                    title.className = nodeId === 'death' ? 'battle-result-title defeat-title' : 'battle-result-title';
+                    title.textContent = nodeId === 'win' ? '勝利｜守靈犬已被擊敗' : combatFailure(gameState.defeatedBy).title;
                     const result = document.createElement('p');
                     result.textContent = nodeId === 'win'
                         ? (hasItem('gate_key') ? '地下室鑰匙已取得。按下方按鈕繼續探索。' : '擊敗紀錄已保留。按下方按鈕繼續探索。')
@@ -2724,7 +2759,9 @@
                     
                     if (choice.lockedWhen?.()) { btn.disabled = true; btn.textContent += '（' + choice.lockHint + '）'; }
                     decorateChoice(btn, choice, nodeId, index);
-                    if (choice.action === 'chooseEnding') {
+                    if (choice.action === 'restAtGrace') {
+                        btn.onclick = () => { if (gameState.currentNode === nodeId && node.requiresRest && !tutorialVisible) renderNode(nodeId, { rest: true }); };
+                    } else if (choice.action === 'chooseEnding') {
                         btn.onclick = () => chooseEnding(choice.value);
                     } else if (choice.action === 'restartJourney') { btn.onclick = restartJourney;
                     } else if (choice.action === 'readMarikaLetter') { btn.onclick = readMarikaLetter;

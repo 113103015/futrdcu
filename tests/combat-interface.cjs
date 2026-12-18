@@ -107,12 +107,12 @@ const server = http.createServer((req, res) => {
         await page.setViewportSize({ width: 1280, height: 900 });
         await fight(page, 'lose'); await page.waitForTimeout(350);
         assert.equal((await state()).currentNode, 'death');
-        assert.match(await page.locator('.battle-result-title').innerText(), /你已死亡/);
+        assert.equal(await page.locator('.battle-result-title').innerText(), 'YOU DIED');
         assert.equal(await page.locator('#text-display').isVisible(), true);
         assert.equal(await page.locator('#combat-panel').isVisible(), false);
         const dead = await state(); await continueUI(); assert.deepEqual(await state(), dead);
         assert.match(await page.locator('#text-display').innerText(), /你已死亡，將返回最後的賜福/);
-        await click('從最後的賜福復活'); assert.equal((await state()).hp, 100);
+        await click('於賜福處甦醒'); assert.equal((await state()).hp, 100);
         await click('調查旁邊的屍體'); await page.locator('#quick-weapon').click(); await page.locator('.equip-btn').click(); await click('關閉背包');
         await click('走向深淵長廊'); await click('迎戰守靈犬'); await fight(page); await page.waitForTimeout(350);
         assert.equal((await state()).currentNode, 'win');

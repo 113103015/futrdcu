@@ -21,7 +21,7 @@ exports.completeEnding = async (page, branch) => {
     const interrupted = await state(); await resume();
     assert.deepEqual(await state(), interrupted); assert.equal(await page.locator('#enemy-hp').innerText(), 'HP 150 / 150');
     for (let n=0; n<30 && (await state()).battle; n++) await act('defend');
-    assert.equal((await state()).currentNode, 'death'); await click('從最後的賜福復活');
+    assert.equal((await state()).currentNode, 'death'); await click('於賜福處甦醒');
     assert.equal((await state()).hp, 100); assert.equal((await state()).inventory.find(i=>i.id==='crimson_flask').quantity,3);
     assert(!(await state()).completedEvents.includes('boss:black_flame_captain:defeated'));
     await approach(); await click('接近黑焰禁衛長'); await click('迎戰黑焰禁衛長');

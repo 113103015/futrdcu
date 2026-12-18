@@ -72,7 +72,7 @@ const server = http.createServer((req, res) => {
         await click('迎戰守靈犬'); await fight(page, 'lose');
         assert.equal((await state()).currentNode, 'death');
         assert.equal(shieldCount(await state()), 0);
-        await click('從最後的賜福復活');
+        await click('於賜福處甦醒');
         await click('調查旁邊的屍體');
         const unreadSword = await state();
         await page.locator('#quick-weapon').click();

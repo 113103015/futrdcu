@@ -110,7 +110,7 @@ const server = http.createServer((req, res) => {
         assert.equal((await state()).hp, 0); assert.equal((await state()).currentNode, 'death');
         const deadExploration = (await state()).exploration;
         await continueUI(); assert.equal((await state()).hp, 0);
-        await click('從最後的賜福復活');
+        await click('於賜福處甦醒');
         assert.equal((await state()).hp, 100); assert.equal((await state()).inventory.find(i => i.id === 'crimson_flask').quantity, 3);
         await click('走向深淵長廊'); assert.equal((await state()).exploration, deadExploration);
         await click('迎戰守靈犬'); assert.equal((await runtime()).enemyHp, 80);
