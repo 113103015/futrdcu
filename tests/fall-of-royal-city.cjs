@@ -42,7 +42,7 @@ const server = http.createServer((req, res) => {
             page = await context.newPage(); page.on('pageerror', e => errors.push(e.message));
             await page.goto(url); await click('開始遊戲'); await page.locator('#new-game-btn').click(); await page.waitForTimeout(1400);
             await click('檢查身上'); await click('將護符收好，走向微光'); await click('調查旁邊的屍體');
-            await page.locator('#quick-weapon').click(); await page.locator('.equip-btn').click(); await page.locator('.item-name').click(); await click('關閉背包');
+            await page.locator('#quick-weapon').click(); await page.locator('.equip-btn').click(); if (!process.env.FINAL_ENDINGS_TEST || branch !== 'records') await page.locator('.item-name').click(); await click('關閉背包');
             await click('走向深淵長廊'); await click('迎戰守靈犬'); await fightHound();
             await click('返回深淵長廊'); await click('調查守衛遺骸'); await click('返回賜福點');
             await click('嘗試推開長廊底部的青銅大門'); await click('走下石階，進入王族墓室');
@@ -104,8 +104,8 @@ const server = http.createServer((req, res) => {
             assert.equal((await state()).completedEvents.filter(e => e === 'chapter4:memory:completed').length, 1);
             branchSaves.push(await state());
             await resume(); assert.deepEqual(resources(await state()), baseline);
-            await click('走向舊王座廳'); assert.match(await text(), /最後的黑焰禁衛[\s\S]*暫時止於門前/); await noLeaks();
-            assert.equal(await page.locator('#choices-container button').count(), 2);
+            await click('走向舊王座廳'); assert.match(await text(), /最後一道盾列/); await noLeaks();
+            assert.equal(await page.getByRole('button', { name: '接近黑焰禁衛長', exact: true }).count(), 1);
             for (const width of [1280, 1024, 390]) {
                 await page.setViewportSize({ width, height: 900 });
                 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -128,6 +128,7 @@ const server = http.createServer((req, res) => {
             const atGrace = await state(); await resume(); assert.deepEqual(await state(), atGrace);
             assert.equal(await page.evaluate(() => Object.values(storyTree).every(n => n.choices.every(c => !c.nextId || Object.hasOwn(storyTree, c.nextId)))), true);
             console.log(`PASS ${branch}: complete new-game UI playthrough of chapters 1-4, hound and vanguard battles, branch persistence, queens / identity / seal reveals, no secret-name leak, repeat / Loth / safe ending / grace / layout`);
+            if (process.env.FINAL_ENDINGS_TEST) await require('./final-chapter.cjs').completeEnding(page, branch);
             await context.close();
         }
         // Compatibility and adversarial entry fixtures derived from real played progress.
