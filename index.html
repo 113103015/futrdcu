@@ -886,6 +886,16 @@
             isWeapon: false, isUnread: true, expGain: 5, powGain: 0,
             memoryText: '（石庭的約定：日光穿過尚未破碎的石廊。兩名年輕女子坐在庭中的矮階上，一人將信物翻到掌心，說：「若有足夠的力量，我就能護住家族，不必再仰人鼻息。我想替他們爭到一個無人能奪走的位置。」另一人望向庭門外等候的族人，輕聲答道：「我只盼他們不必成為誰的犧牲品。可他們都在等我作出選擇。」先開口的女子將信物推到兩人之間。「那就答應我。無論將來站得多高，都記得今日為何伸出手。」另一人的指尖覆上她的手背：「也別讓權力替我們決定，誰值得被珍惜。」風吹動衣角，名字卻在你聽清以前散去。……探索度 +5）'
         });
+        const CITY_FALL_COMPLETE = 'chapter4:memory:completed';
+        const CITY_FALL_RESCUE = 'chapter4:choice:rescue';
+        const CITY_FALL_RECORDS = 'chapter4:choice:records';
+        const LAST_ORDER_ACQUIRED = 'item:last_oath_order:acquired';
+        const LAST_OATH_ORDER = Object.freeze({
+            id: 'last_oath_order', name: '最後的守誓軍令',
+            desc: '焦脆的紙頁藏在軍旗夾層。末行寫著：「外牆已失，諸隊即刻撤離。命一名守誓者攜王族私人文書與特別記錄離城，不得使其落入征服者之手。」執行者的姓名已被燒去，旁邊卻還留著黑焰鍛劍的細長輪廓，以及兩族盟誓的交錯徽記。',
+            isWeapon: false, isUnread: true, expGain: 0, powGain: 0,
+            memoryText: '（最後軍令的殘響：你用仍帶金色灼痕的劍柄壓住紙角。有人把一束文書塞進你懷中：「記下我們，也記下她們。快走。」城牆崩塌的聲音，從尚未合攏的記憶深處傳來。可選擇循著軍令，重返王城最後一日。）'
+        });
         const LOTH_SPOKE_EVENT = 'npc:loth:spoke';
         const LOTH_CASTLE_EVENT = 'npc:loth:asked_castle';
         const LOTH_ORDER_EVENT = 'npc:loth:asked_order';
@@ -897,7 +907,8 @@
             gate_key: '沉重的舊鑰匙，可用來開啟長廊底部的青銅大門。',
             royal_seal: '一枚殘缺的古老印記，或許能解開通往王城深處的封印。',
             royal_edict: '一卷殘缺的王室文書，或許仍留有舊日的線索。',
-            faded_oath_token: '交錯的兩枚徽記仍未褪盡。閱讀信物，或能喚回一段舊日約定。'
+            faded_oath_token: '交錯的兩枚徽記仍未褪盡。閱讀信物，或能喚回一段舊日約定。',
+            last_oath_order: '最後的撤離命令仍有字跡。閱讀軍令，可循著文書走入王城最後一日的記憶。'
         });
         const SCENE_HEADINGS = {
             start: ['石板大廳'], items: ['隨身遺物'], grace_1: ['失色的賜福'],
@@ -1112,6 +1123,7 @@
                     { text: '提起密詔中兩族交好的記載', nextId: 'npc_loth_edict', condition: () => hasCompletedEvent('memory:royal_edict') },
                     { text: '詢問封印門與下一段道路', nextId: 'npc_loth_seal' },
                     { text: '談起石庭中的兩名女子', nextId: 'npc_loth_queens', importance: 'memory', condition: () => hasCompletedEvent(OATH_MURAL_EVENT) && hasCompletedEvent(OATH_ORACLE_EVENT) && hasCompletedEvent('memory:royal_edict') && hasCompletedEvent('memory:faded_oath_token') },
+                    { text: '我想起了王座廳的最後一日。', nextId: 'npc_loth_city_fall', importance: 'memory', condition: () => hasCompletedEvent(CITY_FALL_COMPLETE) },
                     { text: '我看見了燃燒的石庭。', nextId: 'npc_loth_burning_court', importance: 'memory', condition: () => hasCompletedEvent(STONE_COURT_BATTLE_EVENT) },
                     { text: '結束對話，返回祭壇', nextId: 'grace_2' }
                 ]
@@ -1262,16 +1274,176 @@
                 ]
             },
             'war_memorial_gate': {
-                id: 'war_memorial_gate', title: '戰爭紀念廳門前', chapterTitle: '第四章預告｜尚未開放', requiresOathAccess: true,
+                id: 'war_memorial_gate', title: '戰爭紀念廳門前', chapterTitle: '第四章｜王城的最後一日', requiresOathAccess: true,
                 entryCondition: hasOathClues,
-                text: '迴廊盡頭的重門緊緊閉合，黑焰灼燒的痕跡穿過兩族曾經並立的徽紋。門旁散落著未刻完姓名的紀念石，像有人急於記下失去的一切，卻始終未能寫完。<br><br>更深處的記憶仍被封住。那些焰痕或許通向王城陷落、誓言分歧的年代；此刻，你可以帶著已知的片段返回祭壇，向洛斯求證，或在賜福歇息。',
+                getText: () => '迴廊盡頭的重門緊緊閉合，黑焰灼燒的痕跡穿過兩族曾經並立的徽紋。門旁散落著未刻完姓名的紀念石，像有人急於記下失去的一切，卻始終未能寫完。<br><br>' + (hasCompletedEvent(STONE_COURT_BATTLE_EVENT) ? '你記起燃燒石庭中的那聲呼喊。掌下的黑焰痕跡逐一亮起，重門讓出一道可容身而過的縫隙。' : '門後的記憶仍未連成一線。信物中的石庭還有一段未能承受的火光；重返那段殘響，或許才能認出開門的痕跡。'),
                 explorationGain: 5,
                 choices: [
+                    { text: '進入戰爭紀念廳', nextId: 'war_memorial_hall', importance: 'main', condition: canEnterCityFall },
                     { text: '返回誓言迴廊', nextId: 'oath_corridor' },
                     { text: '返回地底祭壇', nextId: 'grace_2' }
                 ]
+            },
+            'war_memorial_hall': {
+                title: '戰爭紀念廳', chapterTitle: '第四章｜王城的最後一日', requiresOathAccess: true, requiresCityFall: true,
+                text: '整齊的新石砌在舊牆上，將一道道黑焰裂痕遮進牆縫。廳中央的征服碑覆著金箔，碑後卻有守衛用短劍刻下的細字。兩種字跡隔著一層薄石，記錄同一日。北側的禁衛軍文書室半掩著門，灰燼從門檻下緩緩流出。',
+                explorationGain: 0,
+                choices: [
+                    { text: '調查黃金律法的征服碑文', nextId: 'conquest_stele', importance: 'memory' },
+                    { text: '調查守衛的私人戰爭記錄', nextId: 'guard_war_record', importance: 'memory' },
+                    { text: '前往禁衛軍文書室', nextId: 'royal_guard_archive', importance: 'main' },
+                    { text: '循著軍令重返最後一日', nextId: 'memory_city_fall', importance: 'memory', condition: hasReadLastOrder },
+                    { text: '走向舊王座廳', nextId: 'final_throne_approach', importance: 'main', condition: () => hasCompletedEvent(CITY_FALL_COMPLETE) },
+                    { text: '返回誓言迴廊', nextId: 'oath_corridor' },
+                    { text: '返回地底祭壇', nextId: 'grace_2' }
+                ]
+            },
+            'conquest_stele': {
+                title: '征服碑文', requiresOathAccess: true, requiresCityFall: true,
+                text: '碑文以整齊的金字記載：「舊王城背棄神意，擁黑焰而拒絕秩序。黃金之軍奉命征討，破其外城，止其妄誓，使流離者復歸神聖庇護。」<br><br>末尾列著勝軍的軍旗與日期，城中死者卻只佔一行沒有名字的數目。石工在那一行旁留下的鑿痕，比字更深。',
+                explorationGain: 0, choices: [{ text: '返回紀念廳', nextId: 'war_memorial_hall' }]
+            },
+            'guard_war_record': {
+                title: '薄牆後的記錄', requiresOathAccess: true, requiresCityFall: true,
+                text: '鬆動的石片後壓著一塊軍用木牘：「外牆在暮鐘前倒下。撤離的隊伍與居民擠在同一道窄門，黃金軍的光越過盾沿，落在沒有兵刃的人身上。我們奉命後撤，卻找不到能讓所有人離開的路。」<br><br>另一行字只寫了一半：「若此城從未被准許留下自己的聲音……」木牘到此斷裂。它沒有勝軍的年月，只有幾個反覆描過的守衛姓名。',
+                explorationGain: 0, choices: [{ text: '返回紀念廳', nextId: 'war_memorial_hall' }]
+            },
+            'royal_guard_archive': {
+                title: '禁衛軍文書室', requiresOathAccess: true, requiresCityFall: true,
+                text: '卷宗在書架上燒成薄殼，一面失去徽記的軍旗仍垂在傾倒的矛架旁。旗杆內藏著最後的守誓軍令。你小心展開殘頁；姓名雖已燒去，黑焰鍛劍與雙族盟誓的圖記，卻與石庭中的裝備相合。軍令被你收進背包，等候細讀。',
+                afterAcquisition: { text: '旗杆內已空，最後的守誓軍令早已被你取走。燒毀的卷宗與失去徽記的軍旗仍在原處；軍令的殘響，可在背包中重新閱讀。', itemGain: null },
+                itemGain: LAST_OATH_ORDER, explorationGain: 0,
+                choices: [
+                    { text: '循著軍令重返最後一日', nextId: 'memory_city_fall', importance: 'memory', condition: hasReadLastOrder },
+                    { text: '返回紀念廳', nextId: 'war_memorial_hall' },
+                    { text: '返回地底祭壇', nextId: 'grace_2' }
+                ]
+            },
+            'memory_city_fall': {
+                title: '王城陷落', chapterTitle: '殘響記憶｜最後的軍令', requiresOathAccess: true, requiresCityFall: true,
+                entryCondition: hasReadLastOrder,
+                text: '遠處城牆從中折斷，黃金軍的旗幟越過守軍最後的盾列。王族旗上的黑焰紋樣在真火中蜷曲。你抱緊最後的王族文書，手中黑焰鍛劍仍有石庭一役留下的淡金灼傷；左臂的雙族盟誓之盾上，兩枚家徽還能辨認。<br><br>「保存記錄，立刻撤離。」軍令的聲音蓋過鐘響。就在窄門旁，一名受傷的守衛被坍塌石柱壓住。他認出你的盾，伸出沾滿灰的手。火正沿著散落的紙頁爬近。你無法同時抱住所有東西。',
+                explorationGain: 0,
+                choices: [
+                    { text: '救援受傷的同袍', action: 'chooseCityFall', value: 'rescue', importance: 'key', condition: () => !getCityFallChoice() },
+                    { text: '優先護送王族文書', action: 'chooseCityFall', value: 'records', importance: 'key', condition: () => !getCityFallChoice() },
+                    { text: '回看那個已作出的抉擇', nextId: 'memory_fall_aftermath', importance: 'memory', condition: () => !!getCityFallChoice() },
+                    { text: '暫離記憶，返回文書室', nextId: 'royal_guard_archive' },
+                    { text: '返回地底祭壇', nextId: 'grace_2' }
+                ]
+            },
+            'memory_fall_aftermath': {
+                title: '窄門之後', chapterTitle: '殘響記憶｜留下與失去', requiresOathAccess: true, requiresCityFall: true,
+                entryCondition: () => hasReadLastOrder() && !!getCityFallChoice(),
+                getText: () => getCityFallChoice() === 'rescue'
+                    ? '你將文書放到盾下，用肩頂住石柱。守衛終於抽出受傷的腿，抓著你的手低聲說：「我記得你。」一陣熱風翻過盾沿，幾疊副卷化作碎灰。<br><br>你仍護住了王族私函的核心卷束與最後軍令，卻再也補不回那些散失的姓名。守衛扶著牆離開，你抱起剩下的記錄，從王座廳側門尋找退路。'
+                    : '你將文書緊束在盾後，踏過窄門。身後那隻手在塵煙裡停了片刻，隨後被落下的石影遮住。你沒有回頭。<br><br>卷束比撤退名冊上記的更完整，連夾在私函中的細小附頁也沒有散失。你知道自己遵守了軍令，卻無法忘記最後那次伸手。王座廳側門近在眼前，懷裡的紙比盾更沉。',
+                explorationGain: 0,
+                choices: [{ text: '循側門進入王座廳', nextId: 'memory_broken_throne', importance: 'main' }, { text: '暫離記憶，返回文書室', nextId: 'royal_guard_archive' }]
+            },
+            'memory_broken_throne': {
+                title: '破碎王座', chapterTitle: '殘響記憶｜最後相見', requiresOathAccess: true, requiresCityFall: true,
+                entryCondition: () => hasReadLastOrder() && !!getCityFallChoice(),
+                onEnter: () => completeEvent('chapter4:throne:witnessed'), explorationGain: 0,
+                text: '你把文書藏在斷裂石柱後，自己也屏住呼吸伏下。王座前，宵眼女王的長刃斷成兩截。瑪利喀斯已將她擊敗；那道深重傷口旁，黑焰僅餘微弱的一線。他離去的足音漸遠，廳門才再次開啟。<br><br>瑪莉卡踏進滿地碎石，在曾經的友人面前停下。女王抬起眼，像隔著漫長歲月望向另一座庭院。<br><br>「你還記得石庭嗎？」<br>瑪莉卡沒有立刻回答。許久，她蹲下身：「那時你總嫌日光太短。」',
+                choices: [{ text: '聽她們說完未盡的約定', nextId: 'memory_queens_last_words', importance: 'memory' }, { text: '暫離記憶，返回文書室', nextId: 'royal_guard_archive' }]
+            },
+            'memory_queens_last_words': {
+                title: '未盡的約定', chapterTitle: '殘響記憶｜兩位女王', requiresOathAccess: true, requiresCityFall: true,
+                entryCondition: () => hasReadLastOrder() && !!getCityFallChoice() && hasCompletedEvent('chapter4:throne:witnessed'),
+                onEnter: () => completeEvent('chapter4:queens:heard'), explorationGain: 0,
+                text: '「我以為，只要替家族爭得最高的權柄，就再也不必仰望誰。」宵眼女王望著空蕩的王座。「是我選了這條路。如今族人都不在了，我竟無人可護。」<br><br>瑪莉卡垂下眼。「我從未想與你走到這一步。可我若停下，稀人的名字便會刻進下一塊墓石。為了護住他們，我也讓太多人走不回來。」<br><br>屋頂有灰落在兩人之間。<br>「雙指替無上意志宣告選召，我們便把每一雙伸來的手，都看作奪權的敵人。」女王的聲音很輕。「石庭裡答應的事，我先忘了。」<br>「我也沒有守住。」瑪莉卡說。這次，沒有誰再提勝利。',
+                choices: [{ text: '見證黑焰的託付', nextId: 'memory_blackflame_bequest', importance: 'memory' }, { text: '暫離記憶，返回文書室', nextId: 'royal_guard_archive' }]
+            },
+            'memory_blackflame_bequest': {
+                title: '掌中的殘火', chapterTitle: '殘響記憶｜主動的託付', requiresOathAccess: true, requiresCityFall: true,
+                entryCondition: () => hasReadLastOrder() && !!getCityFallChoice() && hasCompletedEvent('chapter4:queens:heard'),
+                onEnter: () => completeEvent('chapter4:bequest:witnessed'), explorationGain: 0,
+                text: '宵眼女王主動攤開掌心，將殘存黑焰從傷口引出。瑪莉卡沒有伸手奪取，只看著那縷火在兩人之間微微搖曳。<br><br>「帶走它。也帶走我們還未被選召以前的那句約定。」女王說。「別再讓那些選擇我們的東西，替你決定要犧牲誰。這份火，不該只留下焚毀家族的野心。」<br><br>瑪莉卡終於伸出手，停在火光邊緣。你從石柱後看見兩枚家徽被照亮，卻看不清火焰是否已完全落入她的掌中。<br>「若有一日，這道火再次睜開眼睛……願她能自己決定要走的路。」<br><br>話音未盡，王座與人影便開始剝落。你只來得及把這一幕，連同文書緊緊護住。',
+                choices: [{ text: '抓住封存以前的最後片段', nextId: 'memory_last_seal', importance: 'main' }, { text: '暫離記憶，返回文書室', nextId: 'royal_guard_archive' }]
+            },
+            'memory_last_seal': {
+                title: '最後的封印', chapterTitle: '殘響記憶｜守誓者', requiresOathAccess: true, requiresCityFall: true,
+                entryCondition: () => hasReadLastOrder() && !!getCityFallChoice() && hasCompletedEvent('chapter4:bequest:witnessed'),
+                onEnter: () => completeEvent('chapter4:seal:requested'), explorationGain: 0,
+                getText: () => (getCityFallChoice() === 'rescue' ? '殘存卷束的邊緣參差不齊。你將救人時燒毀的副卷逐一記在缺頁旁，沒有替它們補上猜測。' : '保存較完整的卷束攤在石臺上。你在撤離名冊的空白處留下那名守衛的位置，卻始終寫不出他的下落。')
+                    + '<br><br>地下石室裡，洛斯接過文書，指尖停在你的雙族盾徽上。「宵眼女王麾下的王城守誓者……你已盡了最後的軍令。」那稱呼不再陌生。你記起盾列中自己的位置，記起接令時曾應過的那一聲。真正的名字，仍沉在更深處。<br><br>「記錄可以藏起來。可若他們從你身上找出王座廳的事呢？」洛斯問。你把最後相見的見證另封一卷，推向他：「連同我的記憶一起封住。這是我的意思。讓我不知，總好過讓他們藉我找到。」',
+                choices: [{ text: '記起自己接受封印的時刻', nextId: 'memory_seal_awakening', importance: 'memory' }, { text: '暫離記憶，返回文書室', nextId: 'royal_guard_archive' }]
+            },
+            'memory_seal_awakening': {
+                title: '漫長沉眠的起點', chapterTitle: '殘響記憶｜自願封存', requiresOathAccess: true, requiresCityFall: true,
+                entryCondition: () => hasReadLastOrder() && !!getCityFallChoice() && hasCompletedEvent('chapter4:bequest:witnessed') && hasCompletedEvent('chapter4:seal:requested'),
+                onEnter: () => completeEvent('chapter4:seal:accepted'), explorationGain: 0,
+                text: '洛斯把封存記錄的石匣推入牆後，又依你的請求在護符與石臺之間刻下封印。你清醒地看著他完成最後一筆，隨後自行放下盾，躺進無光的石室。<br><br>「等到不必再靠遺忘保護它們的時候……」他的聲音遠了。記憶一層層沉下去，漫長歲月從頭頂流過。如今封印的裂紋與你在石板上甦醒時的疼痛重疊：你不是從未見過這座王城，而是曾自願忘記。<br><br>為何偏在此時衰弱，又有誰仍等待你，這一層記憶沒有回答。黑焰落向誰的掌心，也仍隔著最後一道陰影。',
+                choices: [{ text: '帶著見證返回現實', action: 'finishCityFall', importance: 'main' }, { text: '暫離記憶，返回文書室', nextId: 'royal_guard_archive' }]
+            },
+            'city_fall_return': {
+                title: '重拾守誓者的記憶', chapterTitle: '第四章｜王城的最後一日', requiresOathAccess: true, requiresCityFall: true,
+                entryCondition: () => hasCompletedEvent(CITY_FALL_COMPLETE), explorationGain: 0,
+                getText: () => '紙頁仍在指間，文書室的灰燼沒有移動。你記起自己曾是宵眼女王麾下的王城守誓者，也記起那道封印出自自己的選擇。'
+                    + (getCityFallChoice() === 'rescue' ? '你曾拉住一個人的手，留下的卷束因此不再完整；那份被救者的重量，與缺頁一起回到心中。' : '你曾抱著較完整的記錄走過窄門；那隻未能握住的手，也隨文字一同留了下來。')
+                    + '<br><br>兩位女王的最後相見不再只是旁人的傳說。你保存的是見證，卻還不是全部答案。洛斯或許終於願意談起，自己在石室裡刻下的最後一筆。',
+                choices: [{ text: '返回地底祭壇，向洛斯求證', nextId: 'grace_2', importance: 'main' }, { text: '走向舊王座廳', nextId: 'final_throne_approach', importance: 'main' }, { text: '返回紀念廳', nextId: 'war_memorial_hall' }]
+            },
+            'npc_loth_city_fall': {
+                title: '洛斯・封印的另一端', entryCondition: () => hasCompletedEvent(CITY_FALL_COMPLETE), explorationGain: 0,
+                getText: () => '洛斯聽見王座廳的名字，久久沒有移開目光。「是。你曾是我的同袍，宵眼女王麾下的王城守誓者。封住你記憶的那些線，是我親手刻的。」<br><br>「你自願留下秘密，我卻讓沉默拖了太久。有些話，當年我沒有勇氣說，後來又怕一開口，會把你推回那一日。」'
+                    + (getCityFallChoice() === 'rescue' ? '<br><br>「我見過那些被火咬過的缺頁，也聽過被你救出的人提起那面盾。記錄不全，並不使仍活著的人失去分量。」' : '<br><br>「那些較完整的附頁，讓後人還能辨認被抹去的名字。我也知道，有一個名字留在了門後。保存下來的文字，不能替你卸去那份重量。」')
+                    + '<br><br>他望向祭壇深處。「你已能帶著自己的見證前往舊王座廳。更深處仍有未公開的記錄；我不能用我的話，替你讀完。」',
+                choices: [{ text: '繼續與洛斯交談', nextId: 'npc_loth' }, { text: '返回地底祭壇', nextId: 'grace_2' }]
+            },
+            'final_throne_approach': {
+                title: '舊王座廳前', chapterTitle: '第五章預告｜未熄的黑焰', requiresOathAccess: true, requiresCityFall: true,
+                entryCondition: () => hasCompletedEvent(CITY_FALL_COMPLETE), explorationGain: 0,
+                text: '古老王座仍被最後的黑焰禁衛守護。更深處，還保存著一份從未公開的密函。<br><br>黑焰在門縫裡安靜燃燒，沒有向你逼近。這條道路暫時止於門前；你可以帶著恢復的見證返回祭壇，等待下一段旅程。',
+                choices: [{ text: '返回紀念廳', nextId: 'war_memorial_hall' }, { text: '返回地底祭壇', nextId: 'grace_2' }]
             }
         };
+
+        function canEnterCityFall() {
+            return canEnterOathCorridor() && hasOathClues() && hasCompletedEvent(STONE_COURT_BATTLE_EVENT);
+        }
+
+        function hasReadLastOrder() {
+            return hasCompletedEvent('memory:last_oath_order');
+        }
+
+        function getCityFallChoice() {
+            const rescue = hasCompletedEvent(CITY_FALL_RESCUE);
+            const records = hasCompletedEvent(CITY_FALL_RECORDS);
+            return rescue === records ? null : rescue ? 'rescue' : 'records';
+        }
+
+        function chooseCityFall(value) {
+            if (memorySession || combat || tutorialVisible || gameState.currentNode !== 'memory_city_fall'
+                || !canEnterCityFall() || !hasReadLastOrder() || getCityFallChoice()
+                || !['rescue', 'records'].includes(value)) return false;
+            const event = value === 'rescue' ? CITY_FALL_RESCUE : CITY_FALL_RECORDS;
+            completeEvent(event);
+            if (!saveGame()) { gameState.completedEvents = gameState.completedEvents.filter(id => id !== event); return false; }
+            renderNode('memory_fall_aftermath');
+            return true;
+        }
+
+        function beginCityFallMemory() {
+            if (memorySession || combat || gameState.battle || tutorialVisible || gameState.hp <= 0
+                || !canEnterCityFall() || !hasReadLastOrder()) return false;
+            closeInventory();
+            renderNode('memory_city_fall');
+            return true;
+        }
+
+        function finishCityFallMemory() {
+            if (gameState.currentNode !== 'memory_seal_awakening' || !canEnterCityFall() || !getCityFallChoice()
+                || !hasCompletedEvent('chapter4:seal:accepted') || tutorialVisible) return false;
+            const first = completeEvent(CITY_FALL_COMPLETE);
+            if (!saveGame()) {
+                if (first) gameState.completedEvents = gameState.completedEvents.filter(id => id !== CITY_FALL_COMPLETE);
+                return false;
+            }
+            renderNode('city_fall_return');
+            return true;
+        }
 
         function hasOathClues() {
             return hasCompletedEvent(OATH_MURAL_EVENT) && hasCompletedEvent(OATH_ORACLE_EVENT) && hasCompletedEvent('memory:faded_oath_token');
@@ -1704,7 +1876,8 @@
                 && (state.lastGraceNode === null || (Object.hasOwn(storyTree, state.lastGraceNode)
                     && storyTree[state.lastGraceNode].isGrace === true))
                 && Array.isArray(state.visitedNodes) && state.visitedNodes.every(id => typeof id === 'string')
-                && Array.isArray(state.completedEvents) && state.completedEvents.every(id => typeof id === 'string');
+                && Array.isArray(state.completedEvents) && state.completedEvents.every(id => typeof id === 'string')
+                && !(state.completedEvents.includes(CITY_FALL_RESCUE) && state.completedEvents.includes(CITY_FALL_RECORDS));
         }
 
         function loadGame() {
@@ -1844,6 +2017,9 @@
             
             if (selectedItem.id === FADED_OATH_TOKEN.id && hasCompletedEvent('memory:faded_oath_token')) {
                 html += `<button class="back-btn" onclick="beginStoneCourtMemory()">${hasCompletedEvent(STONE_COURT_BATTLE_EVENT) ? '重溫燃燒石庭的線索' : '深入這段記憶'}</button>`;
+            }
+            if (selectedItem.id === LAST_OATH_ORDER.id && hasReadLastOrder()) {
+                html += '<button class="back-btn" onclick="beginCityFallMemory()">循著軍令重返最後一日</button>';
             }
             html += '</div>';
             html += '<button class="back-btn" onclick="window.goToListFromDetail()">返回列表</button>';
@@ -2251,6 +2427,12 @@
                 nodeId = 'grace_2';
                 options = { restore: true };
             }
+            if (storyTree[nodeId]?.requiresCityFall && !canEnterCityFall()) {
+                showToast('記憶尚未完整：請先調查迴廊線索，並完成燃燒石庭的殘響。');
+                nodeId = canEnterOathCorridor() && hasOathClues() ? 'war_memorial_gate' : 'oath_corridor';
+                if (!canEnterOathCorridor()) nodeId = 'grace_2';
+                options = { restore: true };
+            }
             if (storyTree[nodeId]?.entryCondition && !storyTree[nodeId].entryCondition()) {
                 nodeId = 'oath_corridor';
                 options = { restore: true };
@@ -2283,6 +2465,10 @@
                 completeEvent(OATH_TOKEN_EVENT);
                 node = { ...node, ...node.afterAcquisition };
             }
+            if (nodeId === 'royal_guard_archive' && (hasItem(LAST_OATH_ORDER.id) || hasCompletedEvent(LAST_ORDER_ACQUIRED))) {
+                completeEvent(LAST_ORDER_ACQUIRED);
+                node = { ...node, ...node.afterAcquisition };
+            }
             const restore = options && options.restore;
             gameState.currentNode = nodeId;
 
@@ -2300,6 +2486,7 @@
                     gameState.inventory.push(Object.assign({}, node.itemGain));
                     if (node.itemGain.id === 'rusted_sword') completeEvent(SWORD_ACQUIRED_EVENT);
                     if (node.itemGain.id === FADED_OATH_TOKEN.id) completeEvent(OATH_TOKEN_EVENT);
+                    if (node.itemGain.id === LAST_OATH_ORDER.id) completeEvent(LAST_ORDER_ACQUIRED);
                     acquiredItem = node.itemGain;
                     showToast('獲得道具：' + node.itemGain.name, false, node.itemGain);
                 }
@@ -2406,7 +2593,11 @@
                     }
                     
                     decorateChoice(btn, choice, nodeId, index);
-                    if (choice.action === 'enterStoneCourtMemory') {
+                    if (choice.action === 'chooseCityFall') {
+                        btn.onclick = () => chooseCityFall(choice.value);
+                    } else if (choice.action === 'finishCityFall') {
+                        btn.onclick = finishCityFallMemory;
+                    } else if (choice.action === 'enterStoneCourtMemory') {
                         btn.onclick = beginStoneCourtMemory;
                     } else if (choice.action === 'claimShield') {
                         btn.onclick = () => {
