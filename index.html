@@ -836,6 +836,7 @@
         let memorySession = null; // Never serialized or inserted into the real inventory.
         const COMBAT_ENEMIES = Object.freeze({
             guardian: Object.freeze({ name: '守靈犬', maxHp: 80, normal: 12, heavy: 30 }),
+            captain: Object.freeze({ name: '黑焰禁衛長・維爾薩', maxHp: 150, normal: 16, heavy: 38 }),
             vanguard: Object.freeze({ name: '黃金軍先鋒', maxHp: 90, normal: 10, heavy: 25 })
         });
         let combatResult = '';
@@ -886,6 +887,14 @@
             isWeapon: false, isUnread: true, expGain: 5, powGain: 0,
             memoryText: '（石庭的約定：日光穿過尚未破碎的石廊。兩名年輕女子坐在庭中的矮階上，一人將信物翻到掌心，說：「若有足夠的力量，我就能護住家族，不必再仰人鼻息。我想替他們爭到一個無人能奪走的位置。」另一人望向庭門外等候的族人，輕聲答道：「我只盼他們不必成為誰的犧牲品。可他們都在等我作出選擇。」先開口的女子將信物推到兩人之間。「那就答應我。無論將來站得多高，都記得今日為何伸出手。」另一人的指尖覆上她的手背：「也別讓權力替我們決定，誰值得被珍惜。」風吹動衣角，名字卻在你聽清以前散去。……探索度 +5）'
         });
+        const CAPTAIN_DEFEATED = 'boss:black_flame_captain:defeated';
+        const CAPTAIN_FAREWELL = 'chapter5:farewell:heard';
+        const LETTER_ACQUIRED = 'item:marika_secret_letter:acquired';
+        const LETTER_READ = 'memory:marika_secret_letter';
+        const ENDING_KEEPER = 'ending:keeper:completed';
+        const ENDING_MESSENGER = 'ending:messenger:completed';
+        const MARIKA_LETTER = Object.freeze({ id: 'marika_secret_letter', name: '瑪莉卡的秘密密函',
+            desc: '無人署名的封套裡，是瑪莉卡寫給故人的私函。黑焰封蠟未曾熄滅，紙上留著與石庭信物相同的兩枚徽記。', isWeapon: false, isUnread: true });
         const CITY_FALL_COMPLETE = 'chapter4:memory:completed';
         const CITY_FALL_RESCUE = 'chapter4:choice:rescue';
         const CITY_FALL_RECORDS = 'chapter4:choice:records';
@@ -908,6 +917,7 @@
             royal_seal: '一枚殘缺的古老印記，或許能解開通往王城深處的封印。',
             royal_edict: '一卷殘缺的王室文書，或許仍留有舊日的線索。',
             faded_oath_token: '交錯的兩枚徽記仍未褪盡。閱讀信物，或能喚回一段舊日約定。',
+            marika_secret_letter: '未曾公開的私人密函。可在背包中分段閱讀。',
             last_oath_order: '最後的撤離命令仍有字跡。閱讀軍令，可循著文書走入王城最後一日的記憶。'
         });
         const SCENE_HEADINGS = {
@@ -1393,12 +1403,122 @@
                 choices: [{ text: '繼續與洛斯交談', nextId: 'npc_loth' }, { text: '返回地底祭壇', nextId: 'grace_2' }]
             },
             'final_throne_approach': {
-                title: '舊王座廳前', chapterTitle: '第五章預告｜未熄的黑焰', requiresOathAccess: true, requiresCityFall: true,
-                entryCondition: () => hasCompletedEvent(CITY_FALL_COMPLETE), explorationGain: 0,
-                text: '古老王座仍被最後的黑焰禁衛守護。更深處，還保存著一份從未公開的密函。<br><br>黑焰在門縫裡安靜燃燒，沒有向你逼近。這條道路暫時止於門前；你可以帶著恢復的見證返回祭壇，等待下一段旅程。',
-                choices: [{ text: '返回紀念廳', nextId: 'war_memorial_hall' }, { text: '返回地底祭壇', nextId: 'grace_2' }]
+                title: '舊王座前庭', chapterTitle: '第五章｜未熄的黑焰', requiresFinal: true,
+                text: '石牆上的黑焰熏痕越過遭刮除的王族徽記。空甲沿著前庭排成最後一道盾列，只有王座門前仍站著一個人。他的披風早已化作灰，甲縫裡的火卻替他守住了輪廓。', explorationGain: 0,
+                choices: [
+                    { text: '調查最後的禁衛軍訓練記錄', nextId: 'captain_training', importance: 'memory' },
+                    { text: '接近黑焰禁衛長', nextId: 'captain_encounter', importance: 'danger' },
+                    { text: '進入女王密藏', nextId: 'queen_reliquary', importance: 'main', condition: () => hasCompletedEvent(CAPTAIN_FAREWELL) },
+                    { text: '返回紀念廳', nextId: 'war_memorial_hall' }, { text: '返回地底祭壇', nextId: 'grace_2' }
+                ]
+            },
+            'captain_training': {
+                title: '最後的授劍記錄', requiresFinal: true, explorationGain: 0,
+                onEnter: () => completeEvent('chapter5:training:examined'),
+                text: '「禁衛長維爾薩授黑焰鍛劍之法。」記錄旁有一道反覆修正的起手線，正是你在石庭用過的姿勢。學生姓名被刮去，批語卻還在：「護住劍脊，也護住你身後的人。」你記得自己曾在這個聲音前低頭受教。',
+                choices: [{ text: '返回前庭', nextId: 'final_throne_approach' }]
+            },
+            'captain_encounter': {
+                title: '黑焰禁衛長・維爾薩', requiresFinal: true, explorationGain: 0,
+                getText: () => hasCompletedEvent(CAPTAIN_DEFEATED)
+                    ? '門前只餘空甲與將熄的火。維爾薩已不會再攔住你，他最後的話仍留在前庭。'
+                    : '「止步。」甲縫裡的火晃了一下。「王座已空。此處再無任何人值得守護……可我仍記得我的命令。」他曾是宵眼女王最後的禁衛統領，也是教你握劍的人。陷城後封鎖密藏的命令，與黑焰殘力一起維繫他的意識，卻沒能留下辨認同袍的記憶。'
+                        + (hasItem(ROYAL_SHIELD.id) || hasItem(ROYAL_SEAL.id) ? '<br><br>他的目光停在你的舊徽記上。「這紋路……不。持有信物，不等於可以帶走秘密。」他緩緩舉劍，仍未認出你。' : ''),
+                choices: [
+                    { text: '迎戰黑焰禁衛長', type: 'combat', enemyId: 'captain', condition: () => !hasCompletedEvent(CAPTAIN_DEFEATED) },
+                    { text: '聽完維爾薩的告別', nextId: 'captain_farewell', condition: () => hasCompletedEvent(CAPTAIN_DEFEATED) && !hasCompletedEvent(CAPTAIN_FAREWELL), importance: 'main' },
+                    { text: '進入女王密藏', nextId: 'queen_reliquary', condition: () => hasCompletedEvent(CAPTAIN_FAREWELL), importance: 'main' },
+                    { text: '返回前庭', nextId: 'final_throne_approach' }, { text: '返回地底祭壇', nextId: 'grace_2' }
+                ]
+            },
+            'captain_farewell': {
+                title: '勝利｜最後的告別', requiresFinal: true, entryCondition: () => hasCompletedEvent(CAPTAIN_DEFEATED), explorationGain: 0,
+                text: '維爾薩跪在碎甲間，黑焰不再遮住他的眼睛。「原來……是你。」他看見你握劍的手，像終於認出一個早已離隊的學生。<br><br>「我守著這道門太久，竟忘了自己究竟在守護什麼。」他把劍放下。「如果你還能離開這座王城……就不要再像我們一樣，把一生留在這裡。」<br><br>門後的封鎖隨最後一縷火鬆開。這一次，沒有新的命令。',
+                choices: [{ text: '記住他的話，走入密藏', action: 'captainFarewell', importance: 'main' }, { text: '返回地底祭壇', nextId: 'grace_2' }]
+            },
+            'queen_reliquary': {
+                title: '女王密藏', requiresFinal: true, entryCondition: () => hasCompletedEvent(CAPTAIN_FAREWELL), explorationGain: 0,
+                text: '密藏沒有金銀。封存裝置的薄壁裡只有殘留火光，旁邊的石匣壓著一封未曾公開的密函。有人在征服之後重新封過這裡，留下的卻不是勝者的碑文。',
+                choices: [{ text: '調查黑焰封存裝置', nextId: 'blackflame_vessel', importance: 'memory' }, { text: '取出瑪莉卡的秘密密函', nextId: 'claim_marika_letter', importance: 'key' },
+                    { text: '走向最後的抉擇', nextId: 'final_choice', condition: () => hasCompletedEvent(LETTER_READ), importance: 'main' },
+                    { text: '返回前庭', nextId: 'final_throne_approach' }, { text: '返回地底祭壇', nextId: 'grace_2' }]
+            },
+            'blackflame_vessel': {
+                title: '空置的封存器', requiresFinal: true, entryCondition: () => hasCompletedEvent(CAPTAIN_FAREWELL), explorationGain: 0,
+                text: '器壁留下曾容納黑焰的刻紋，中央卻是空的。封口有兩次開啟的痕跡；最後一次，有人將一枚細小的金環留在灰中。火焰曾被保存，又被帶往別處。',
+                choices: [{ text: '返回女王密藏', nextId: 'queen_reliquary' }]
+            },
+            'claim_marika_letter': {
+                title: '未公開的私函', requiresFinal: true, entryCondition: () => hasCompletedEvent(CAPTAIN_FAREWELL), explorationGain: 0,
+                text: '你從石匣取出瑪莉卡的秘密密函。封套兩側的徽記彼此相扣。它不是頒給世人的神諭，而是一封遲遲沒有寄出的回信。可在背包中分段細讀。',
+                afterAcquisition: { text: '石匣已空，密函早已被你收好。它仍可在背包中分段重讀。', itemGain: null }, itemGain: MARIKA_LETTER,
+                choices: [{ text: '返回女王密藏', nextId: 'queen_reliquary' }]
+            },
+            'marika_letter_1': {
+                title: '密函・未熄的火', chapterTitle: '本作架空同人設定｜非原作已確認史實', requiresFinal: true,
+                entryCondition: () => hasItem(MARIKA_LETTER.id) && hasCompletedEvent(CAPTAIN_FAREWELL), explorationGain: 0,
+                onEnter: () => completeEvent('chapter5:letter:opened'),
+                text: '「登上神位以後，我仍不能隨意走出那些替我畫好的邊界。人們稱我為勝者，卻不再問我失去了誰。<br><br>你交給我的火焰，我始終沒有讓它熄滅。那些人以為舊王城只剩灰燼，卻不知道我仍保存著你最後伸向我的手。」',
+                choices: [{ text: '讀下一頁：後來誕生的生命', nextId: 'marika_letter_2', importance: 'memory' }, { text: '暫收密函，返回密藏', nextId: 'queen_reliquary' }]
+            },
+            'marika_letter_2': {
+                title: '密函・新的生命', requiresFinal: true, entryCondition: () => hasItem(MARIKA_LETTER.id) && hasCompletedEvent('chapter5:letter:opened'), explorationGain: 0,
+                onEnter: () => completeEvent('chapter5:letter:life'),
+                text: '「我將保存的黑焰用於創造一個新的生命。她從我而生，也承繼你留下的火焰。我盼她有朝一日能走到我們未能走到的地方，向這個秩序提出自己的回答。<br><br>可若她只是一道被交付的命令，我們便仍未逃出石庭以後的路。她不欠我們一場反抗，也不必以自己的生命償還我們的遺憾。」',
+                choices: [{ text: '讀末頁：她的名字', nextId: 'marika_letter_3', importance: 'memory' }, { text: '暫收密函，返回密藏', nextId: 'queen_reliquary' }]
+            },
+            'marika_letter_3': {
+                title: '密函・梅琳娜', requiresFinal: true, entryCondition: () => hasItem(MARIKA_LETTER.id) && hasCompletedEvent('chapter5:letter:life'), explorationGain: 0,
+                text: '「她的名字是——梅琳娜。<br><br>若這封信有一日抵達別人手中，請將我們曾經的友誼與錯誤一同告訴她。不要替她命名命運，也不要以我們的遺志縛住她。讓她知道火從何處而來，然後把選擇留給她。」<br><br>紙上的字到此止住。關於黑焰的傳承，終於有了本作這段歷史的最後一個名字。',
+                choices: [{ text: '記下密函的見證', action: 'readMarikaLetter', importance: 'memory' }, { text: '暫收密函，返回密藏', nextId: 'queen_reliquary' }]
+            },
+            'final_choice': {
+                title: '最後的抉擇', requiresFinal: true, entryCondition: canChooseEnding, explorationGain: 0,
+                text: '秘密已不再只能以遺忘保存。你可以留在王城，讓記錄遠離再一次的爭奪；也可以帶著它們離開，將那些不曾被詢問的選擇，還給仍在世間的人。沒有聲音替你下達最後一道軍令。',
+                choices: [{ text: '留下守護秘密：最後的守墓人', action: 'chooseEnding', value: 'keeper', importance: 'main' },
+                    { text: '帶走歷史：黑焰的傳信者', action: 'chooseEnding', value: 'messenger', lockedWhen: () => !canBeMessenger(), lockHint: '需補齊第三章石庭與第四章最後會面的記憶', importance: 'main' },
+                    { text: '返回女王密藏', nextId: 'queen_reliquary' }, { text: '返回地底祭壇補齊記憶', nextId: 'grace_2' }]
+            },
+            'ending_keeper': {
+                title: '結局 A｜最後的守墓人', entryCondition: () => hasCompletedEvent(ENDING_KEEPER), explorationGain: 0,
+                text: '你將密函放回封存的記錄旁，回到地下祭壇。真相若再被用作神權與王族爭奪的兵刃，石庭的悲劇便沒有結束。你選擇留在此地，接過維爾薩未能放下的守護。<br><br>這一次，你記得自己守著什麼。火光照著未被改寫的名字，門外不再有人下令。<br><br>你保存了歷史，也成為了歷史的一部分。',
+                choices: [{ text: '開始新旅途', action: 'restartJourney' }]
+            },
+            'ending_messenger': {
+                title: '結局 B｜黑焰的傳信者', entryCondition: () => hasCompletedEvent(ENDING_MESSENGER), explorationGain: 0,
+                text: '你帶著瑪莉卡的密函與王族記錄踏出舊王城，前往交界地尋找梅琳娜。你要告訴她火焰的來處，兩位女王曾經的親近，以及神權競爭如何使她們失去彼此。<br><br>你不是來交付使命的。她可以接受、拒絕，也可以走向她們都未曾想過的路。王城以外的風翻動紙頁，前方還沒有她的足跡。<br><br>她們曾經失去選擇的權利。而這一次，你決定不再替任何人選擇。',
+                choices: [{ text: '開始新旅途', action: 'restartJourney' }]
             }
         };
+
+        function canEnterFinal() { return hasCompletedEvent(CITY_FALL_COMPLETE) || hasCompletedEvent(CAPTAIN_DEFEATED); }
+        function canChooseEnding() { return hasCompletedEvent(CAPTAIN_DEFEATED) && hasCompletedEvent(LETTER_READ); }
+        function canBeMessenger() { return canChooseEnding() && hasCompletedEvent(STONE_COURT_BATTLE_EVENT) && hasCompletedEvent(CITY_FALL_COMPLETE); }
+        function realEnemyId(state = gameState) { return state.currentNode === 'captain_encounter' ? 'captain' : 'guardian'; }
+        function realBattleActive(state = gameState) {
+            return ['corridor', 'captain_encounter'].includes(state.currentNode)
+                && !state.completedEvents.includes(realEnemyId(state) === 'captain' ? CAPTAIN_DEFEATED : GUARDIAN_DEFEATED_EVENT);
+        }
+        function chooseEnding(value) {
+            if (gameState.currentNode !== 'final_choice' || tutorialVisible || !canChooseEnding()
+                || !['keeper', 'messenger'].includes(value) || (value === 'messenger' && !canBeMessenger())
+                || hasCompletedEvent(ENDING_KEEPER) || hasCompletedEvent(ENDING_MESSENGER)) return false;
+            const event = value === 'keeper' ? ENDING_KEEPER : ENDING_MESSENGER;
+            completeEvent(event);
+            if (!saveGame()) { gameState.completedEvents = gameState.completedEvents.filter(id => id !== event); return false; }
+            renderNode('ending_' + value); return true;
+        }
+        function readMarikaLetter() {
+            if (gameState.currentNode !== 'marika_letter_3' || !hasItem(MARIKA_LETTER.id) || !hasCompletedEvent('chapter5:letter:life')) return false;
+            completeEvent(LETTER_READ);
+            gameState.inventory.find(i => i.id === MARIKA_LETTER.id).isUnread = false;
+            renderNode('queen_reliquary'); return true;
+        }
+        function restartJourney() {
+            if (!hasCompletedEvent(ENDING_KEEPER) && !hasCompletedEvent(ENDING_MESSENGER)) return false;
+            if (!confirm('開始新旅途將重置本輪進度與結局紀錄。確定重新開始？')) return false;
+            resetGameState(); renderNode('start'); updatePowerDisplay(); return true;
+        }
 
         function canEnterCityFall() {
             return canEnterOathCorridor() && hasOathClues() && hasCompletedEvent(STONE_COURT_BATTLE_EVENT);
@@ -1713,7 +1833,7 @@
             const before = JSON.stringify([state.hp, state.battle, state.currentNode]);
             if (state.hp === undefined) state.hp = MAX_HP;
             if (state.battle === undefined) state.battle = null;
-            if (state.currentNode !== 'corridor' || state.completedEvents.includes(GUARDIAN_DEFEATED_EVENT)) state.battle = null;
+            if (!realBattleActive(state)) state.battle = null;
             if (state.hp === 0) { state.currentNode = 'death'; state.battle = null; }
             return before !== JSON.stringify([state.hp, state.battle, state.currentNode]);
         }
@@ -1877,7 +1997,8 @@
                     && storyTree[state.lastGraceNode].isGrace === true))
                 && Array.isArray(state.visitedNodes) && state.visitedNodes.every(id => typeof id === 'string')
                 && Array.isArray(state.completedEvents) && state.completedEvents.every(id => typeof id === 'string')
-                && !(state.completedEvents.includes(CITY_FALL_RESCUE) && state.completedEvents.includes(CITY_FALL_RECORDS));
+                && !(state.completedEvents.includes(CITY_FALL_RESCUE) && state.completedEvents.includes(CITY_FALL_RECORDS))
+                && !(state.completedEvents.includes(ENDING_KEEPER) && state.completedEvents.includes(ENDING_MESSENGER));
         }
 
         function loadGame() {
@@ -2021,6 +2142,7 @@
             if (selectedItem.id === LAST_OATH_ORDER.id && hasReadLastOrder()) {
                 html += '<button class="back-btn" onclick="beginCityFallMemory()">循著軍令重返最後一日</button>';
             }
+            if (selectedItem.id === MARIKA_LETTER.id) html += '<button class="back-btn" onclick="closeInventory();renderNode(\'marika_letter_1\')">分段閱讀瑪莉卡密函</button>';
             html += '</div>';
             html += '<button class="back-btn" onclick="window.goToListFromDetail()">返回列表</button>';
             html += '<button class="modal-close-btn" onclick="closeInventory()">關閉背包</button>';
@@ -2183,7 +2305,7 @@
             const memory = combat?.kind === 'memory';
             return {
                 memory,
-                enemy: COMBAT_ENEMIES[memory ? 'vanguard' : 'guardian'],
+                enemy: COMBAT_ENEMIES[memory ? 'vanguard' : realEnemyId()],
                 player: memory ? memorySession.player : gameState,
                 flask: memory ? memorySession.flask : gameState.inventory.find(item => item.id === CRIMSON_FLASK.id),
                 attack: memory ? 20 : 8 + getTotalPower(),
@@ -2237,8 +2359,9 @@
                 memorySession.flask = { quantity: 3 };
                 memorySession.stage = 'battle';
             } else {
-                if (memorySession || gameState.currentNode !== 'corridor') return false;
-                if (hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)) { renderNode('corridor', { restore: true }); return false; }
+                if (memorySession || !['corridor', 'captain_encounter'].includes(gameState.currentNode) || enemyId !== realEnemyId()) return false;
+                if (enemyId === 'captain' && (!canEnterFinal() || hasCompletedEvent(CAPTAIN_DEFEATED))) return false;
+                if (enemyId === 'guardian' && hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)) { renderNode('corridor', { restore: true }); return false; }
                 if (gameState.hp <= 0) { renderNode('death'); return false; }
                 gameState.battle = { enemyPhase: 0 };
             }
@@ -2247,7 +2370,7 @@
             clearTimeout(toastTimer);
             document.getElementById('toast').classList.remove('visible');
             closeInventory();
-            const enemy = COMBAT_ENEMIES[memory ? 'vanguard' : 'guardian'];
+            const enemy = COMBAT_ENEMIES[memory ? 'vanguard' : realEnemyId()];
             combat = { kind: memory ? 'memory' : 'real', enemyHp: enemy.maxHp, locked: false, log: [`迎戰${enemy.name}！敵人循環：普通攻擊 → 蓄力 → 重擊。`] };
             if (!memory) saveGame();
             updatePowerDisplay();
@@ -2261,7 +2384,7 @@
             const { memory, enemy, player, flask, attack } = getCombatContext();
             if (!player.battle || (memory
                 ? memorySession.stage !== 'battle' || hasCompletedEvent(STONE_COURT_BATTLE_EVENT)
-                : gameState.currentNode !== 'corridor' || hasCompletedEvent(GUARDIAN_DEFEATED_EVENT))) return false;
+                : !realBattleActive())) return false;
             if (action === 'heal' && (!flask || flask.quantity <= 0 || player.hp === MAX_HP)) {
                 combat.notice = player.hp === MAX_HP ? '生命值已滿，無須使用藥瓶' : (memory ? '記憶中的緋紅藥瓶已耗盡' : '緋紅藥瓶已耗盡，請返回賜福補充');
                 renderCombat();
@@ -2287,6 +2410,7 @@
                 entry.enemy = `${enemy.name}已被擊敗，未能反擊。`;
                 recordCombatTurn(entry);
                 if (memory) { finishStoneCourtMemory(true); return true; }
+                if (realEnemyId() === 'captain') { completeEvent(CAPTAIN_DEFEATED); renderNode('captain_farewell'); return true; }
                 combatResult = combat.log.at(-1) + '\n守靈犬已被擊敗！敵人無法反擊。';
                 showToast(combatResult);
                 renderNode('win');
@@ -2422,11 +2546,14 @@
 
         function renderNode(nodeId, options) {
             if (memorySession) { memorySession = null; combat = null; }
+            if (hasCompletedEvent(ENDING_KEEPER)) nodeId = 'ending_keeper';
+            if (hasCompletedEvent(ENDING_MESSENGER)) nodeId = 'ending_messenger';
             if (storyTree[nodeId]?.requiresOathAccess && !canEnterOathCorridor()) {
                 showToast('封印仍未解除，需要斷裂的王室印記。');
                 nodeId = 'grace_2';
                 options = { restore: true };
             }
+            if (storyTree[nodeId]?.requiresFinal && !canEnterFinal()) { nodeId = canEnterOathCorridor() ? 'oath_corridor' : 'grace_2'; options = { restore: true }; }
             if (storyTree[nodeId]?.requiresCityFall && !canEnterCityFall()) {
                 showToast('記憶尚未完整：請先調查迴廊線索，並完成燃燒石庭的殘響。');
                 nodeId = canEnterOathCorridor() && hasOathClues() ? 'war_memorial_gate' : 'oath_corridor';
@@ -2442,7 +2569,7 @@
                 nodeId = 'corridor';
                 options = { restore: true };
             }
-            if (nodeId !== 'corridor' || hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)) {
+            if (!['corridor', 'captain_encounter'].includes(nodeId) || hasCompletedEvent(nodeId === 'captain_encounter' ? CAPTAIN_DEFEATED : GUARDIAN_DEFEATED_EVENT)) {
                 combat = null;
                 gameState.battle = null;
             }
@@ -2469,6 +2596,7 @@
                 completeEvent(LAST_ORDER_ACQUIRED);
                 node = { ...node, ...node.afterAcquisition };
             }
+            if (nodeId === 'claim_marika_letter' && (hasItem(MARIKA_LETTER.id) || hasCompletedEvent(LETTER_ACQUIRED))) { completeEvent(LETTER_ACQUIRED); node = { ...node, ...node.afterAcquisition }; }
             const restore = options && options.restore;
             gameState.currentNode = nodeId;
 
@@ -2487,6 +2615,7 @@
                     if (node.itemGain.id === 'rusted_sword') completeEvent(SWORD_ACQUIRED_EVENT);
                     if (node.itemGain.id === FADED_OATH_TOKEN.id) completeEvent(OATH_TOKEN_EVENT);
                     if (node.itemGain.id === LAST_OATH_ORDER.id) completeEvent(LAST_ORDER_ACQUIRED);
+                    if (node.itemGain.id === MARIKA_LETTER.id) completeEvent(LETTER_ACQUIRED);
                     acquiredItem = node.itemGain;
                     showToast('獲得道具：' + node.itemGain.name, false, node.itemGain);
                 }
@@ -2572,6 +2701,7 @@
                     textDisplay.classList.add('grace-active');
                 }
 
+                if (nodeId.startsWith('ending_')) { const info = document.createElement('p'); info.textContent = '本輪已通關｜維爾薩已擊敗・瑪莉卡密函已閱讀。結局與記憶已保存在本輪進度中。'; textDisplay.appendChild(info); }
                 node.choices.forEach((choice, index) => {
                     if (typeof choice.condition === 'function' && !choice.condition()) return;
                     if (choice.action === 'claimShield'
@@ -2592,8 +2722,15 @@
                         btn.textContent = choice.text;
                     }
                     
+                    if (choice.lockedWhen?.()) { btn.disabled = true; btn.textContent += '（' + choice.lockHint + '）'; }
                     decorateChoice(btn, choice, nodeId, index);
-                    if (choice.action === 'chooseCityFall') {
+                    if (choice.action === 'chooseEnding') {
+                        btn.onclick = () => chooseEnding(choice.value);
+                    } else if (choice.action === 'restartJourney') { btn.onclick = restartJourney;
+                    } else if (choice.action === 'readMarikaLetter') { btn.onclick = readMarikaLetter;
+                    } else if (choice.action === 'captainFarewell') {
+                        btn.onclick = () => { if (hasCompletedEvent(CAPTAIN_DEFEATED)) { completeEvent(CAPTAIN_FAREWELL); renderNode('queen_reliquary'); } };
+                    } else if (choice.action === 'chooseCityFall') {
                         btn.onclick = () => chooseCityFall(choice.value);
                     } else if (choice.action === 'finishCityFall') {
                         btn.onclick = finishCityFallMemory;
@@ -2613,7 +2750,7 @@
                                 renderNode('corridor', { restore: true });
                                 return;
                             }
-                            startCombat();
+                            startCombat(choice.enemyId || 'guardian');
                         };
                     } else {
                         btn.onclick = () => {
@@ -2624,8 +2761,9 @@
                     choicesContainer.appendChild(btn);
                 });
 
-                if (gameState.battle && nodeId === 'corridor' && !hasCompletedEvent(GUARDIAN_DEFEATED_EVENT)) {
-                    if (!combat) combat = { enemyHp: 80, locked: false, log: ['戰鬥重新開始：守靈犬 HP 80，玩家狀態與敵人行動階段保留。'] };
+                if (gameState.battle && realBattleActive()) {
+                    const enemy = COMBAT_ENEMIES[realEnemyId()];
+                    if (!combat) combat = { kind: 'real', enemyHp: enemy.maxHp, locked: false, log: [`戰鬥重新開始：${enemy.name} HP ${enemy.maxHp}，玩家狀態與敵人行動階段保留。`] };
                     renderCombat();
                 }
                 updatePowerDisplay();
