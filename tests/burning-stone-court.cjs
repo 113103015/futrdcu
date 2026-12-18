@@ -106,7 +106,7 @@ const server = http.createServer((req, res) => {
         await enterFromBag(); await startFight();
         for (let turn = 0; turn < 25 && (await temp()).stage === 'battle'; turn++) await act('defend');
         assert.equal((await temp()).stage, 'lost');
-        assert.match(await page.locator('#text-display').innerText(), /你無法承受記憶的衝擊，燃燒的石庭在眼前崩解/);
+        assert.match(await page.locator('#text-display').innerText(), /黃金軍先鋒的劍刃突破了你的防線/);
         assert.deepEqual(await state(), baseline); assert.deepEqual(await saved(), baseline);
         assert.equal((await state()).currentNode, 'oath_corridor');
         await click('重新挑戰記憶'); await click('返回現實'); assert.deepEqual(await state(), baseline);

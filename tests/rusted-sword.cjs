@@ -53,7 +53,7 @@ const server = http.createServer((req, res) => {
         await fresh(); assert.equal(count(await state()), 0); assert(!(await state()).completedEvents.includes('item:rusted_sword:acquired'));
         await click('起身，走向微光'); await click('調查旁邊的屍體'); assert.equal(count(await state()), 1);
         await click('走向深淵長廊'); await click('迎戰守靈犬'); await fight(page, 'lose');
-        await click('從最後的賜福復活'); await revisit();
+        await click('於賜福處甦醒'); await revisit();
         console.log('PASS fresh game grants once again, actual combat death / respawn preserves unique sword and unread state');
 
         const template = await state();

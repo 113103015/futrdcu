@@ -66,7 +66,7 @@ const server = http.createServer((req, res) => {
         assert.equal((await state()).currentNode, 'death');
         assert.equal(defeated(await state()), false);
         assert.equal(keyCount(await state()), 0);
-        await click('從最後的賜福復活');
+        await click('於賜福處甦醒');
         await click('走向深淵長廊');
         assert.equal(await combat().count(), 1);
         console.log('PASS first encounter / failed combat / respawn / retry via UI');
