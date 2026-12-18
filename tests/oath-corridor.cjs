@@ -96,7 +96,9 @@ const server = http.createServer((req, res) => {
         const memorySave = await state(); await continueUI(); assert.deepEqual(await state(), memorySave);
         await click('返回誓言迴廊'); await click('走向戰爭紀念廳的門扉');
         assert.equal((await state()).exploration, 95);
-        assert.match(await page.locator('#scene-chapter').innerText(), /尚未開放/);
+        assert.match(await page.locator('#scene-chapter').innerText(), /第四章.*王城的最後一日/);
+        assert.equal(await page.getByRole('button', { name: '進入戰爭紀念廳', exact: true }).count(), 0);
+        assert.match(await page.locator('#text-display').innerText(), /石庭還有一段未能承受的火光/);
         assert.equal(await page.locator('#choices-container button').count(), 2);
         await click('返回地底祭壇');
         await click('與守誓騎士・洛斯交談');
