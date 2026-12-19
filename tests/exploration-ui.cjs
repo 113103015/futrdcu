@@ -1,3 +1,4 @@
+const { openStoryItems } = require('./inventory-flow.cjs');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert/strict');
 const root = path.resolve(__dirname, '..');
@@ -95,7 +96,7 @@ const server = http.createServer((req, res) => {
         await choose('返回王族墓室'); await choose('調查燒毀的文書架');
         assert.equal(await page.evaluate(() => tutorialVisible), false); assert.equal(count(await state(), 'royal_edict'), 1);
         const beforeMemory = await state();
-        await page.locator('#quick-consumable').click(); await page.locator('.item-name').filter({ hasText: '焦黑的王室密詔' }).click();
+        await openStoryItems(page); await page.locator('.item-name').filter({ hasText: '焦黑的王室密詔' }).click();
         assert.equal((await state()).exploration, Math.min(100, beforeMemory.exploration + 5));
         assert.equal(await page.evaluate(() => tutorialVisible), false);
         await choose('關閉背包'); await choose('返回王族墓室'); await choose('走向墓室深處的地底祭壇');
@@ -143,7 +144,7 @@ const server = http.createServer((req, res) => {
         assert.equal(await page.evaluate(() => localStorage.getItem(PRE_NOTICES_BACKUP_KEY)), raw);
         await choose('與守誓騎士・洛斯交談'); await choose('詢問封印門與下一段道路');
         assert.equal(await page.evaluate(() => tutorialVisible), false); assert.equal(count(await state(), 'royal_seal'), 1);
-        await page.locator('#quick-consumable').click(); await page.locator('.item-name').filter({ hasText: '斷裂的王室印記' }).click();
+        await openStoryItems(page); await page.locator('.item-name').filter({ hasText: '斷裂的王室印記' }).click();
         assert.equal(await page.evaluate(() => tutorialVisible), false); await choose('關閉背包');
         await rawContinue(); assert.equal(await page.evaluate(() => tutorialVisible), false);
         assert.equal(await page.evaluate(() => localStorage.getItem(PRE_NOTICES_BACKUP_KEY)), raw);

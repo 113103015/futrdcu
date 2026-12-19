@@ -58,6 +58,8 @@ const server = http.createServer((req, res) => {
         await page.locator('#quick-consumable').click();
         assert.equal(await page.evaluate(() => selectedCategory), 'item');
         assert.deepEqual(await state(), unreadPendant);
+        await click('返回分類');
+        await page.getByRole('button', { name: /^✦ 重要劇情道具 \(/ }).click();
         await page.locator('.item-name').click();
         assert.equal((await state()).exploration, unreadPendant.exploration + 5);
         await click('關閉背包');

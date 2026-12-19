@@ -1,3 +1,4 @@
+const { openStoryItems } = require('./inventory-flow.cjs');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert/strict');
 const root = path.resolve(__dirname, '..'), url = 'http://127.0.0.1:3112/futrdcu/';
@@ -19,7 +20,7 @@ const server = http.createServer((req, res) => {
             await scope.getByRole('button', { name: label, exact: true }).click(); await page.waitForTimeout(380); await dismiss();
         };
         const resume = async () => { await page.reload(); await click('開始遊戲'); await page.locator('#continue-btn').click(); await page.waitForTimeout(1400); await dismiss(); };
-        const read = async name => { await page.locator('#quick-consumable').click(); await page.locator('.item-name').filter({ hasText: name }).click(); };
+        const read = async name => { await openStoryItems(page); await page.locator('.item-name').filter({ hasText: name }).click(); };
         const resources = s => ({ hp: s.hp, power: s.power, exploration: s.exploration, equippedWeapon: s.equippedWeapon, lastGraceNode: s.lastGraceNode, inventory: s.inventory.filter(i => i.id !== 'last_oath_order') });
         const choiceFlags = s => s.completedEvents.filter(e => e.startsWith('chapter4:choice:'));
         const noLeaks = async () => {

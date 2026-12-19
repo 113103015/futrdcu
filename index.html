@@ -2069,15 +2069,25 @@
             }
         }
 
+        // Display-only mapping: no item attributes or persisted data are changed.
+        const STORY_ITEM_IDS = new Set(['gate_key', 'old_pendant', 'royal_edict', 'royal_seal',
+            'faded_oath_token', 'last_oath_order', 'marika_secret_letter']);
+        function getInventoryCategory(item) {
+            if (STORY_ITEM_IDS.has(item.id)) return 'story';
+            return item.isWeapon ? 'weapon' : 'item';
+        }
+
         function renderCategoryView(content) {
-            const weapons = gameState.inventory.filter(item => item.isWeapon);
-            const items = gameState.inventory.filter(item => !item.isWeapon);
+            const weapons = gameState.inventory.filter(item => getInventoryCategory(item) === 'weapon');
+            const items = gameState.inventory.filter(item => getInventoryCategory(item) === 'item');
+            const storyItems = gameState.inventory.filter(item => getInventoryCategory(item) === 'story');
             
             let html = '<div class="category-buttons">';
             
             html += `<button class="category-btn" onclick="window.goToList('weapon')">武器 (${weapons.length})</button>`;
             html += `<button class="category-btn" onclick="window.goToList('item')">道具 (${items.length})</button>`;
             
+            html += `<button class="category-btn" onclick="window.goToList('story')">✦ 重要劇情道具 (${storyItems.length})</button>`;
             html += '</div>';
             html += '<button class="modal-close-btn" onclick="closeInventory()">關閉背包</button>';
             
@@ -2091,10 +2101,7 @@
         };
 
         function renderListView(content) {
-            const filteredItems = gameState.inventory.filter(item => {
-                if (selectedCategory === 'weapon') return item.isWeapon;
-                return !item.isWeapon;
-            });
+            const filteredItems = gameState.inventory.filter(item => getInventoryCategory(item) === selectedCategory);
             
             let html = '<ul class="inventory-list">';
             
