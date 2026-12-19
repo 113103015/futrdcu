@@ -339,3 +339,47 @@ node tests/story-item-category.cjs
 涵蓋新遊戲零物品／不提前顯示名稱、實際取得護符與原 NPC 條件、七個 ID 的舊 V2 原物件／存檔精確保留、類別不重複、三層進退、全部詳情與第三至第五章記憶入口、密詔 +5 僅一次、一般盾牌／藥瓶與武器裝卸、快捷格維持原分類、門／印記／結局判定、未知物品不依名字猜測，以及無 JS 例外。`STORY_CATEGORY_SCREENSHOT` 可指定列表截圖。
 
 既有閱讀流程測試改為從新分類選擇劇情物品，共用 `tests/inventory-flow.cjs` 的純 UI 導航，其他機制斷言保留；完整第一至第五章 A／B 通關亦重新執行。其他瀏覽器與手機實機未測；既有 images/beast.png 缺漏仍保留。
+
+## 王城紀事（唯讀回顧）
+
+遊戲右上方、快捷欄上方空白區新增「▤ 王城紀事」，窄視窗改用獨立一列，避免遮住狀態欄。原生 dialog 提供章節紀事／記憶殘片分頁、details 展開卡片、內部捲動、關閉與 ESC，關閉後焦點回到入口。標題尚未開始不開放；現實／記憶戰鬥、現實死亡與記憶崩解、背包／教學／盾牌彈窗開啟時停用。戰鬥結束後可重新開啟，結局畫面亦可查看本輪紀事。
+
+章節名、摘要及記憶對照集中於 CHRONICLE_CHAPTERS／CHRONICLE_MEMORIES，不建立任務或紀事進度。第一章原先沒有獨立 chapterTitle，本次依需求使用「灰燼中的甦醒」，原場景名稱／文本不變。未探索章節只顯示章節編號與模糊鎖定提示；已探索也逐段檢查事件，未調查的可選內容不隨章節完成一起公開。
+
+| 章節 | 可確認的進入／探索證據 | 章節完成 | 分段摘要證據 |
+| --- | --- | --- | --- |
+| 1 灰燼中的甦醒 | 本輪已開始 | boss:guardian_hound:defeated | 實際護符／直劍持有或領取／已讀、Boss 勝利、開門或第二章證據 |
+| 2 被抹去的王朝 | royal_edict／royal_seal、已讀密詔、洛斯事件、墓室／碑文或第二賜福的可確認紀錄 | royal_seal 持有、item:royal_seal:acquired 或 chapter3:oath_door:opened | crypt_inscription、密詔已讀、npc:loth:spoke／asked_castle／asked_order、印記交付各自控制 |
+| 3 兩位女王 | 迴廊開門、信物持有／已讀、石壁／神諭調查或石庭戰鬥事件 | memory:stone_court_battle:completed 且原 hasOathClues() | chapter3:oath_door:opened、chapter3:mural:examined、chapter3:oracle:examined、信物已讀、石庭勝利各自控制 |
+| 4 王城的最後一日 | war_memorial_hall、軍令持有／已讀、實際抉擇或王座／完成事件 | chapter4:memory:completed | conquest_stele／guard_war_record 各自調查、軍令、chapter4:choice:rescue／records、throne:witnessed／bequest:witnessed／seal:accepted 分段控制 |
+| 5 未熄的黑焰 | final_throne_approach／captain_encounter、禁衛長勝利、密函持有／已讀 | ending:keeper:completed 或 ending:messenger:completed | captain_training、boss:black_flame_captain:defeated、chapter5:farewell:heard、memory:marika_secret_letter、實際 final_choice／本輪結局各自控制 |
+
+記憶清單共九項，恢復數量由表中 restored 條件計算。名稱及詳細回顧只在恢復後顯示；尚未發現僅「未知記憶」，已發現但未恢復給已取得物品／已探索區域的提示。詳細文字讀取原資料或依已確認事件整理，不執行物品閱讀或劇情函式。
+
+| 紀事記憶 ID | 章 | 發現 | 恢復／完整回顧 |
+| --- | --- | --- | --- |
+| pendant | 1 | old_pendant 持有 | memory:old_pendant 或持有物件 isUnread=false |
+| sword | 1 | rusted_sword 持有 | memory:rusted_sword 或持有物件 isUnread=false |
+| edict | 2 | royal_edict 持有 | memory:royal_edict 或持有物件 isUnread=false |
+| oath | 3 | faded_oath_token 持有 | memory:faded_oath_token 或持有物件 isUnread=false |
+| memory:stone_court_battle:completed | 3 | 信物已讀 | 同名戰鬥勝利事件，戰敗不恢復 |
+| last_order | 4 | last_oath_order 持有 | memory:last_oath_order 或持有物件 isUnread=false |
+| chapter4:memory:completed | 4 | 軍令已讀 | 同名第四章核心完成事件 |
+| last_seal | 4 | chapter4:bequest:witnessed 或第四章完成 | chapter4:seal:accepted 或第四章完成 |
+| memory:marika_secret_letter | 5 | marika_secret_letter 持有 | 同名末頁確認事件（不同於普通物品首次閱讀） |
+
+第四章回顧共用 getCityFallChoice()：只呈現本輪已選分支；舊檔缺少選擇時用中性記錄，不套用「保護文書」預設分支。密函未讀完不公開其中秘密。未知章節／記憶的名稱和詳細文本不加入彈窗 DOM，而非僅以 CSS 隱藏。
+
+到達 final_choice（可確認的造訪或目前節點）或已有本輪結局，才公開結局名稱與必要記憶標記。黑焰傳信者的總判斷直接呼叫原 canBeMessenger()；新增 MESSENGER_MEMORY_REQUIREMENTS 對照表由此函式與紀事共用，仍要求原 canChooseEnding()（Boss 勝利＋密函末頁確認）及原兩個第三／四章旗標，不新增條件。提示區列出完成／缺失，僅對已探索章節提供具體補完區域，並說明不需重打已擊敗 Boss。
+
+唯讀邊界：新函式只查詢 gameState、既有純查詢及讀取文字資料，寫入的只有紀事 DOM／分頁屬性；不呼叫 renderNode、saveGame、writeSave、readSave、completeEvent、道具首次閱讀或戰鬥函式。沒有新增 localStorage 鍵、V2 欄位、任務旗標或備份轉換。入口停用同步只改 disabled；原生 dialog 使背景無法操作，不依靠變更遊戲狀態「暫停」戰鬥。
+
+舊存檔採保守判斷：物品已讀可證實原物品記憶，事件可在物件缺少時作證；但不補寫事件、不補發物品。舊版遷移曾以 visitedNodes 封存所有正探索獎勵節點，故紀事不以這些歷史封存值推斷發現；目前所在節點、零獎勵節點實際紀錄、物品與事件才作可確認證據。缺少證據時維持鎖定，不推測完整歷史。
+
+獨立測試：
+
+```bash
+node tests/royal-chronicles.cjs
+```
+
+以 Playwright／Chromium 實際點擊測試未知內容／逐事件揭露、物品閱讀解鎖、記憶戰敗／勝利、第四章兩分支／中性舊檔、密函與結局提示、已通關／新遊戲、各彈窗互斥、現實／記憶戰鬥停用、焦點與 ESC、1440／1280／1040／1024／900／390px 不遮擋及彈窗高度。唯讀測試將遊戲場景／發獎／存檔／戰鬥函式與 Storage.setItem 設為呼叫即失敗，並逐階段精確比對 gameState、memorySession 與全部 localStorage 鍵值。另重新執行所有原回歸，含第一至第五章完整 A／B 通關。CHRONICLES_SCREENSHOT 可指定彈窗及入口桌面截圖。其他瀏覽器與手機實機未測，既有 images/beast.png 缺漏保留。
