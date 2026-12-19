@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>褪色者 - 城堡之謎</title>
+    <title>受詛咒的王城：未熄黑焰</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap">
     <style>
         * {
@@ -723,30 +723,60 @@
         #close-chronicles { margin-top: 12px; }
         #chronicles-dialog button:focus-visible, .chronicle-card summary:focus-visible { outline: 2px solid #d4c3a3; outline-offset: 3px; }
         @media (max-width: 1039px) { .chronicles-launch { position: static; align-self: flex-end; width: auto; padding: 0; margin-bottom: 12px; } }
+        /* Original-image background hook: leave unset until an original asset is configured. */
+        #introScreen { background-image: var(--original-title-background, none); background-size: cover; background-position: center; }
+        #introScreen .intro-panel { max-width: 720px; }
+        #introScreen .intro-title { margin: 18px 0; font-size: clamp(34px, 5vw, 58px); text-shadow: none; letter-spacing: .16em; }
+        .title-kicker { color: #ad9870; font-size: 13px; letter-spacing: .3em; line-height: 1.8; }
+        .title-subtitle { color: #b89650; font-size: 28px; letter-spacing: .3em; margin-bottom: 26px; }
+        .title-subtitle span { display: block; margin-top: 16px; font-size: 11px; letter-spacing: .25em; color: #ad9870; }
+        .title-genre { color: #b8ac98; font-size: 14px; letter-spacing: .12em; margin: 0 0 42px; }
+        #titlePanel::before, #titlePanel::after { content: ''; display: block; width: 100px; height: 1px; background: #6f5b35; margin: 32px auto; }
+        .home-story { font-size: clamp(18px, 2vw, 22px); line-height: 1.9; margin: 0 auto 30px; max-width: 620px; }
+        #introductionPanel .intro-actions { width: min(100%, 360px); margin: auto; gap: 12px; }
+        #introductionPanel .start-btn, #introductionPanel .back-btn { width: 100%; }
+        #introScreen .start-btn:hover, #introScreen .back-btn:hover, .title-reading .start-btn:hover { background: #252016; color: #d4c3a3; box-shadow: none; }
+        #introScreen .start-btn:disabled { cursor: default; opacity: .38; background: transparent; color: #b89650; }
+        .fan-disclaimer { margin: 30px auto 0; padding-top: 22px; border-top: 1px solid #51452f; color: #a59c8c; font-size: 12px; line-height: 1.9; }
+        .title-reading { margin: auto; padding: 24px; width: min(800px, 94vw); max-height: 88vh; background: #111; color: #d4c3a3; border: 1px solid #b89650; border-radius: 5px; overflow: hidden; }
+        .title-reading[open] { display: flex; flex-direction: column; gap: 20px; }
+        .title-reading::backdrop { background: rgba(0,0,0,.85); }
+        .title-reading header { display: flex; gap: 20px; justify-content: space-between; align-items: start; }
+        .title-reading header, .title-reading > button, .guide-actions { flex-shrink: 0; }
+        .title-reading h2 { color: #b89650; font-size: 23px; line-height: 1.5; }
+        .title-reading h3 { color: #b89650; font-size: 17px; margin-bottom: 12px; }
+        .title-reading-body { min-height: 0; overflow-y: auto; line-height: 1.9; }
+        .title-reading-body section { margin-bottom: 28px; }
+        .title-reading-body p { margin: 10px 0; }
+        .lore-label { color: #a59c8c; font-size: 12px; letter-spacing: .08em; }
+        .play-guide-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 24px 0; }
+        .play-guide-grid article { border: 1px solid #51452f; padding: 18px; background: #151515; }
+        .guide-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+        .guide-actions .start-btn { padding: 12px 26px; font-size: 17px; }
+        .title-reading button:focus-visible, #introScreen button:focus-visible { outline: 2px solid #d4c3a3; outline-offset: 3px; }
+        @media(max-width: 560px) { .play-guide-grid { grid-template-columns: 1fr; } .title-kicker { letter-spacing: .14em; } }
     </style>
 </head>
 <body>
     <div id="introScreen">
-        <section id="titlePanel" class="intro-panel" aria-labelledby="gameTitle">
-            <div class="intro-ornament" aria-hidden="true">─ ◇ ─</div>
+        <section id="titlePanel" class="intro-panel" aria-labelledby="gameTitle gameSubtitle">
+            <p class="title-kicker" lang="en">THE CURSED ROYAL CITY</p>
             <h1 class="intro-title" id="gameTitle">受詛咒的王城</h1>
+            <p class="title-subtitle" id="gameSubtitle">未熄黑焰<span lang="en">THE UNEXTINGUISHED FLAME</span></p>
+            <p class="title-genre">暗黑奇幻・劇情探索・回合制 RPG</p>
             <button class="start-btn" onclick="showIntroduction()">開始遊戲</button>
         </section>
-        <section id="introductionPanel" class="intro-panel" aria-labelledby="introductionTitle" hidden>
-            <h2 class="intro-title" id="introductionTitle" tabindex="-1">踏入迷霧之前</h2>
-            <p class="intro-subtitle">你在冰冷的石板間甦醒，往昔只剩模糊的殘影。古老王城寂靜無聲，遠處一縷微光，似乎正等待你的腳步。那些被遺落的事物，是否仍記得你的名字？</p>
-            <ul class="intro-instructions">
-                <li>探索場景，透過選項決定下一步。</li>
-                <li>裝備武器，留意敵人蓄力，選擇攻擊、防禦或治療。</li>
-                <li>收集道具，點擊背包中的物品名稱閱讀文本。</li>
-                <li>觸摸賜福儲存進度，死亡後可回到最後的存檔。</li>
-            </ul>
-            <p class="intro-note" id="existingSaveNotice" hidden>已有旅途存檔。選擇「繼續遊戲」可接續進度；若開始新旅途，新的存檔將取代原進度。</p>
+        <section id="introductionPanel" class="intro-panel" aria-labelledby="homeStory" hidden>
+            <p class="home-story" id="homeStory" tabindex="-1">王朝已然覆滅，誓言卻未曾消亡。<br><br>在被遺忘的王城深處，你將尋回失落的記憶，並決定那段歷史最終的歸宿。</p>
+            <p class="intro-note" id="existingSaveNotice" hidden>已有旅途存檔。選擇「繼續旅程」可接續進度；若開始新旅程，新的存檔將取代原進度。</p>
             <div class="intro-actions">
-                <button class="start-btn" id="continue-btn" onclick="continueGame()" hidden>繼續遊戲</button>
-                <button class="start-btn" id="new-game-btn" onclick="startGame()">進入王城</button>
+                <button class="start-btn" id="new-game-btn" onclick="startGame()">開始新旅程</button>
+                <button class="start-btn" id="continue-btn" onclick="continueGame()" disabled>繼續旅程</button>
+                <button class="start-btn" id="prologue-btn" onclick="openTitleReading('prologue-dialog', this)">劇情前情提要</button>
+                <button class="back-btn" id="instructions-btn" onclick="openTitleReading('instructions-dialog', this)">玩法介紹</button>
                 <button class="back-btn" onclick="returnToTitle()">返回標題</button>
             </div>
+            <footer class="fan-disclaimer"><p>《艾爾登法環》非官方同人作品</p><p>原創架空劇情｜非官方設定｜非商業用途</p></footer>
         </section>
     </div>
 
@@ -860,6 +890,38 @@
         </div>
         <div id="chronicles-content" role="tabpanel" tabindex="0" aria-labelledby="chronicles-chapters"></div>
         <button type="button" class="inventory-btn" id="close-chronicles">關閉王城紀事</button>
+    </dialog>
+    <dialog id="prologue-dialog" class="title-reading" aria-labelledby="prologue-title">
+        <header><h2 id="prologue-title">劇情前情提要</h2><button type="button" class="inventory-btn" aria-label="關閉前情提要" onclick="closeTitleReading('prologue-dialog')">×</button></header>
+        <div class="title-reading-body" tabindex="0">
+            <section><h3>一、交界地與世界秩序</h3><p class="lore-label">本傳背景概述</p>
+                <p>交界地是一片信仰與統治彼此交織的土地。神祇、王權與人們遵循的律法，共同影響生者如何理解自己的位置。黃金律法不只是人們口中的信條，也與這片土地的秩序相連。當不同角色談起神意，他們未必指向相同的願望。</p>
+                <p>本傳中的無上意志與雙指，涉及神祇及神人選召。神人可被理解為具有成為神祇資格的候選者，並非所有王族都等同神人。力量與信仰因此也牽動統治的正當性；然而，各家族如何走向戰爭的具體經過，在本作另有架空安排。</p></section>
+            <section><h3>二、永恆女王瑪莉卡</h3><p class="lore-label">本傳角色定位</p>
+                <p>瑪莉卡是交界地歷史的核心人物，被稱為永恆女王。她與艾爾登法環及黃金律法緊密相連，王室的興衰也深刻影響這片土地。對初次接觸這個世界的旅人而言，可以先把她視為神權與王權交會之處的象徵。</p>
+                <p>這個稱號並不代表她的每一個動機都已被明說。本傳以分散的記錄與不同角色的立場呈現歷史，並未替所有空白給出單一解答。以下涉及古老家族的私人關係，屬於本作創作，而不是她在原作中已獲確認的完整生平。</p></section>
+            <section><h3>三、宵眼女王與黑焰</h3><p class="lore-label">本傳線索與未解之處</p>
+                <p>宵眼女王與黑焰，是本傳留下的古老歷史線索。零散記載將她與狩神者及特殊的火焰聯繫起來，卻沒有鋪展成完整傳記。她的出身、個人心境，以及許多事件之間的細節，仍留有未被明確交代之處。</p>
+                <p>玩家對這些空白有各種推測，但推測不等於已確認的史實。她與瑪莉卡是否曾有親近的私人情誼，也不應被當成原作定論。本作從這片留白出發，創作另一段王城歷史；黑焰在其中意味著什麼，仍等待你親自尋找。</p></section>
+            <section><h3>四、本作的故事起點</h3><p class="lore-label">本作原創架空設定</p>
+                <p>在這段架空歷史裡，兩個古老家族曾經和平共存，互通往來。神權競爭與戰爭，卻使昔日並行的道路逐漸分開。王朝覆滅之後，勝者的碑文與散落的私人記錄，保存著彼此不同的聲音。</p>
+                <p>無數歲月之後，一名失去記憶的旅人在荒廢王城中甦醒。你將從遺物、碑文與尚未散盡的殘響，探尋被掩蓋的往事。這不是原作歷史的補完答案，而是一部非官方同人故事；請帶著疑問進入王城，讓每一次發現，逐漸改變你對過去的理解。</p></section>
+        </div>
+        <button type="button" class="inventory-btn" onclick="closeTitleReading('prologue-dialog')">返回主畫面</button>
+    </dialog>
+    <dialog id="instructions-dialog" class="title-reading" aria-labelledby="introductionTitle">
+        <header><h2 id="introductionTitle">踏入被遺忘的王城</h2><button type="button" class="inventory-btn" aria-label="關閉玩法介紹" onclick="closeTitleReading('instructions-dialog')">×</button></header>
+        <div class="title-reading-body" tabindex="0">
+            <p>你沒有姓名，也沒有過往。唯有散落於王城深處的遺物，仍記得你曾經是誰。</p>
+            <div class="play-guide-grid">
+                <article><h3>◇ 探索王城</h3><p>調查場景、尋找遺物，解鎖隱藏道路。</p></article>
+                <article><h3>⚔ 回合制戰鬥</h3><p>觀察敵人的行動，選擇攻擊、防禦或回復。</p></article>
+                <article><h3>◈ 記憶回溯</h3><p>閱讀遺物與歷史紀錄，拼湊失落的往事。</p></article>
+                <article><h3>◆ 命運抉擇</h3><p>你的探索與選擇，將影響故事的最終結局。</p></article>
+            </div>
+            <p class="intro-note" id="guide-save-notice" hidden>已有旅途存檔。踏上新旅途後，新的存檔將取代原進度。</p>
+        </div>
+        <div class="guide-actions"><button type="button" class="start-btn" id="guide-start-btn" onclick="startGame()">踏上旅途</button><button type="button" class="inventory-btn" onclick="closeTitleReading('instructions-dialog')">返回主畫面</button></div>
     </dialog>
     <script>
         const MAX_HP = 100;
@@ -1833,14 +1895,31 @@
         let renderTimer;
         let sessionHasCheckpoint = false;
 
+        let titleReadingFocus = null;
+        function openTitleReading(id, opener) {
+            if (gameStarted || document.getElementById('introductionPanel').hidden
+                || !['prologue-dialog','instructions-dialog'].includes(id)
+                || document.querySelector('dialog[open]') || tutorialVisible
+                || document.getElementById('inventory-modal').classList.contains('active')) return false;
+            titleReadingFocus = opener;
+            if (id === 'instructions-dialog') document.getElementById('guide-save-notice').hidden = document.getElementById('existingSaveNotice').hidden;
+            const dialog = document.getElementById(id);
+            dialog.querySelector('.title-reading-body').scrollTop = 0;
+            dialog.showModal(); return true;
+        }
+        function closeTitleReading(id) { document.getElementById(id).close(); }
+        ['prologue-dialog','instructions-dialog'].forEach(id => document.getElementById(id).addEventListener('close', () => {
+            if (!gameStarted && titleReadingFocus?.isConnected) titleReadingFocus.focus();
+        }));
+
         function showIntroduction() {
             document.getElementById('titlePanel').hidden = true;
             document.getElementById('introductionPanel').hidden = false;
             const hasSave = isValidSave(readSave());
-            document.getElementById('continue-btn').hidden = !hasSave;
+            document.getElementById('continue-btn').disabled = !hasSave;
             document.getElementById('existingSaveNotice').hidden = !hasSave;
-            document.getElementById('new-game-btn').textContent = hasSave ? '開始新旅途' : '進入王城';
-            document.getElementById('introductionTitle').focus();
+            document.getElementById('new-game-btn').textContent = '開始新旅程';
+            document.getElementById('homeStory').focus();
         }
 
         function returnToTitle() {
@@ -1863,6 +1942,8 @@
 
         function startGame() {
             if (gameStarted) return;
+            document.getElementById('prologue-dialog').close();
+            document.getElementById('instructions-dialog').close();
             // Starting a new journey replaces the active save when the first scene is entered.
             resetGameState();
             enterGame(false);
@@ -1873,7 +1954,7 @@
             if (loadGame()) enterGame(true);
             else {
                 document.getElementById('existingSaveNotice').hidden = false;
-                document.getElementById('existingSaveNotice').textContent = '目前無法讀取存檔。你可以返回標題或開始新旅途。';
+                document.getElementById('existingSaveNotice').textContent = '目前無法讀取存檔。你可以返回標題或開始新旅程。';
             }
         }
 
