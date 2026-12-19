@@ -93,7 +93,7 @@ const server = http.createServer((req, res) => {
         // 4. Read royal_edict memory in 3-layer inventory -> one-time +5 exploration
         const expBeforeMemory = (await state()).exploration;
         await page.locator('#inventory-btn').click();
-        await page.locator('.category-btn', { hasText: '道具' }).click();
+        await page.locator('.category-btn', { hasText: '重要劇情道具' }).click();
         await page.locator('.item-name', { hasText: '焦黑的王室密詔' }).click();
         assert.equal((await state()).exploration, expBeforeMemory + 5);
         await page.locator('#inventory-modal .back-btn').click();
@@ -147,7 +147,7 @@ const server = http.createServer((req, res) => {
 
         // Verify royal_seal is viewable in inventory
         await page.locator('#inventory-btn').click();
-        await page.locator('.category-btn', { hasText: '道具' }).click();
+        await page.locator('.category-btn', { hasText: '重要劇情道具' }).click();
         await page.locator('.item-name', { hasText: '斷裂的王室印記' }).click();
         const sealDetail = await page.locator('.item-detail-name').textContent();
         assert.equal(sealDetail, '斷裂的王室印記');

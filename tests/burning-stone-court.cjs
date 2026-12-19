@@ -1,3 +1,4 @@
+const { openStoryItems } = require('./inventory-flow.cjs');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert/strict');
 const root = path.resolve(__dirname, '..');
@@ -22,7 +23,7 @@ const server = http.createServer((req, res) => {
         const act = async action => { await page.locator('#combat-' + action).click(); await page.waitForTimeout(300); };
         const continueUI = async () => { await page.reload(); await click('開始遊戲'); await page.locator('#continue-btn').click(); await page.waitForTimeout(1400); await dismiss(); };
         const enterFromBag = async label => {
-            await page.locator('#quick-consumable').click();
+            await openStoryItems(page);
             await page.locator('.item-name').filter({ hasText: '褪金的誓約信物' }).click();
             await click(label || '深入這段記憶');
         };
@@ -40,7 +41,7 @@ const server = http.createServer((req, res) => {
         await page.evaluate(raw => { localStorage.clear(); localStorage.setItem(SAVE_KEY, raw); }, JSON.stringify(old));
         await continueUI();
         assert.equal(await page.evaluate(() => beginStoneCourtMemory()), false);
-        await page.locator('#quick-consumable').click(); await page.locator('.item-name').filter({ hasText: '褪金的誓約信物' }).click();
+        await openStoryItems(page); await page.locator('.item-name').filter({ hasText: '褪金的誓約信物' }).click();
         assert.match(await page.locator('.item-detail-memory').innerText(), /石庭的約定/);
         assert.equal((await state()).exploration, 95);
         const real = await state();

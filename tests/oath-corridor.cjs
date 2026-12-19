@@ -1,3 +1,4 @@
+const { openStoryItems } = require('./inventory-flow.cjs');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert/strict');
 const root = path.resolve(__dirname, '..');
@@ -83,7 +84,7 @@ const server = http.createServer((req, res) => {
         assert.equal(await page.evaluate(() => tutorialVisible), false);
         assert.equal((await state()).inventory.filter(i => i.id === 'faded_oath_token').length, 1);
         const beforeMemory = await state();
-        await page.locator('#quick-consumable').click(); await page.locator('.item-name').filter({ hasText: '褪金的誓約信物' }).click();
+        await openStoryItems(page); await page.locator('.item-name').filter({ hasText: '褪金的誓約信物' }).click();
         assert.match(await page.locator('.item-detail-memory').innerText(), /石庭的約定/);
         assert.equal((await state()).exploration, 90); assert.equal((await state()).power, beforeMemory.power);
         await click('返回列表'); await page.locator('.item-name').filter({ hasText: '褪金的誓約信物' }).click(); assert.equal((await state()).exploration, 90);
@@ -105,7 +106,7 @@ const server = http.createServer((req, res) => {
         assert.equal(await page.getByRole('button', { name: '談起石庭中的兩名女子', exact: true }).count(), 0);
         console.log('PASS old V2 enters, mural / oracle records and conditional clues, token notice / unique grant / memory +5 once, echo / safe endpoint / reload');
 
-        await page.locator('#quick-consumable').click(); await page.locator('.item-name').filter({ hasText: '焦黑的王室密詔' }).click();
+        await openStoryItems(page); await page.locator('.item-name').filter({ hasText: '焦黑的王室密詔' }).click();
         assert.equal((await state()).exploration, 100); await click('關閉背包');
         await click('詢問這座王城'); await click('繼續與洛斯交談');
         assert.equal(await page.getByRole('button', { name: '談起石庭中的兩名女子', exact: true }).count(), 1);

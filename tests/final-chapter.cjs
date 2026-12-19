@@ -1,3 +1,4 @@
+const { openStoryItems } = require('./inventory-flow.cjs');
 const assert = require('assert/strict');
 exports.completeEnding = async (page, branch) => {
     const state = () => page.evaluate(() => JSON.parse(JSON.stringify(gameState)));
@@ -40,7 +41,7 @@ exports.completeEnding = async (page, branch) => {
     await click('返回女王密藏'); assert.equal(await page.getByRole('button',{name:'走向最後的抉擇',exact:true}).count(),0);
     await click('取出瑪莉卡的秘密密函'); assert.match(await page.locator('#text-display').innerText(),/早已被你收好/);
     const beforeRead=await state();
-    await page.locator('#quick-consumable').click(); await page.locator('.item-name').filter({hasText:'瑪莉卡的秘密密函'}).click();
+    await openStoryItems(page); await page.locator('.item-name').filter({hasText:'瑪莉卡的秘密密函'}).click();
     await click('分段閱讀瑪莉卡密函'); assert.match(await page.locator('#scene-chapter').innerText(),/非原作已確認/);
     assert.doesNotMatch(await page.locator('#text-display').innerText(),/梅琳娜/);
     await click('讀下一頁：後來誕生的生命'); assert.match(await page.locator('#text-display').innerText(),/創造一個新的生命[\s\S]*不欠我們/);
