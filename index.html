@@ -732,9 +732,12 @@
         .title-subtitle span { display: block; margin-top: 16px; font-size: 11px; letter-spacing: .25em; color: #ad9870; }
         .title-genre { color: #b8ac98; font-size: 14px; letter-spacing: .12em; margin: 0 0 42px; }
         #titlePanel::before, #titlePanel::after { content: ''; display: block; width: 100px; height: 1px; background: #6f5b35; margin: 32px auto; }
-        .home-story { font-size: clamp(18px, 2vw, 22px); line-height: 1.9; margin: 0 auto 30px; max-width: 620px; }
-        #introductionPanel .intro-actions { width: min(100%, 360px); margin: auto; gap: 12px; }
-        #introductionPanel .start-btn, #introductionPanel .back-btn { width: 100%; }
+        .home-story { margin: 0 auto 32px; max-width: 720px; }
+        .home-story-title { font-family: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif; font-size: clamp(27px, 3.2vw, 40px); font-weight: 700; color: #b89650; letter-spacing: .12em; line-height: 1.65; margin-bottom: 22px; }
+        .home-story-description { color: #888888; font-style: italic; font-size: 18px; line-height: 1.8; max-width: 660px; margin: 0 auto; }
+        #introductionPanel .intro-actions { width: min(100%, 280px); margin: auto; gap: 10px; }
+        #introductionPanel .start-btn, #introductionPanel .back-btn { width: 100%; font-family: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif; font-size: 17px; font-weight: 600; letter-spacing: .16em; line-height: 1.5; padding: 12px 20px; border-width: 1px; margin: 0; }
+        #introductionPanel .back-btn { font-size: 15px; padding: 10px 18px; }
         #introScreen .start-btn:hover, #introScreen .back-btn:hover, .title-reading .start-btn:hover { background: #252016; color: #d4c3a3; box-shadow: none; }
         #introScreen .start-btn:disabled { cursor: default; opacity: .38; background: transparent; color: #b89650; }
         .fan-disclaimer { margin: 30px auto 0; padding-top: 22px; border-top: 1px solid #51452f; color: #a59c8c; font-size: 12px; line-height: 1.9; }
@@ -767,7 +770,7 @@
             <button class="start-btn" onclick="showIntroduction()">開始遊戲</button>
         </section>
         <section id="introductionPanel" class="intro-panel" aria-labelledby="homeStory" hidden>
-            <p class="home-story" id="homeStory" tabindex="-1">王朝已然覆滅，誓言卻未曾消亡。<br><br>在被遺忘的王城深處，你將尋回失落的記憶，並決定那段歷史最終的歸宿。</p>
+            <div class="home-story" id="homeStory" tabindex="-1"><h2 class="home-story-title">王朝已然覆滅，誓言卻未曾消亡。</h2><p class="home-story-description">在被遺忘的王城深處，你將尋回失落的記憶，並決定那段歷史最終的歸宿。</p></div>
             <p class="intro-note" id="existingSaveNotice" hidden>已有旅途存檔。選擇「繼續旅程」可接續進度；若開始新旅程，新的存檔將取代原進度。</p>
             <div class="intro-actions">
                 <button class="start-btn" id="new-game-btn" onclick="startGame()">開始新旅程</button>
