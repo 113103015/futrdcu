@@ -704,6 +704,25 @@
             color: #0a0a0a;
             box-shadow: 0 0 20px rgba(205, 160, 82, 0.6);
         }
+        #gameUI { position: relative; }
+        .chronicles-launch { position: absolute; right: 0; top: 0; width: 180px; padding-top: 12px; }
+        #chronicles-btn { width: 100%; padding: 12px 8px; }
+        #chronicles-btn:disabled { opacity: .45; cursor: default; }
+        #chronicles-dialog { margin: auto; width: min(760px, 94vw); max-height: 88vh; overflow: hidden; background: #111; color: #d4c3a3; border: 1px solid #b89650; border-radius: 6px; padding: 24px; }
+        #chronicles-dialog[open] { display: flex; flex-direction: column; }
+        #chronicles-content { min-height: 0; overflow-y: auto; flex: 1; }
+        #chronicles-dialog > h2, #chronicles-dialog > p, .chronicles-tabs, #close-chronicles { flex-shrink: 0; }
+        #chronicles-dialog::backdrop { background: rgba(0,0,0,.85); }
+        #chronicles-dialog h2, #chronicles-dialog h3 { color: #b89650; margin-bottom: 12px; }
+        .chronicles-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
+        .chronicles-tabs [aria-selected="true"] { background: #302719; color: #d4c3a3; }
+        .chronicle-card { border: 1px solid #51452f; padding: 12px; margin: 12px 0; overflow-wrap: anywhere; }
+        .chronicle-card summary { cursor: pointer; color: #cbb87f; line-height: 1.6; }
+        .chronicle-card p, #chronicles-dialog > p, #chronicles-content > p { line-height: 1.8; margin: 12px 0; white-space: pre-line; }
+        .chronicle-locked { color: #a59c8c; }
+        #close-chronicles { margin-top: 12px; }
+        #chronicles-dialog button:focus-visible, .chronicle-card summary:focus-visible { outline: 2px solid #d4c3a3; outline-offset: 3px; }
+        @media (max-width: 1039px) { .chronicles-launch { position: static; align-self: flex-end; width: auto; padding: 0; margin-bottom: 12px; } }
     </style>
 </head>
 <body>
@@ -747,6 +766,7 @@
         <button class="inventory-btn" id="inventory-btn">背包</button>
     </div>
 
+    <div class="chronicles-launch"><button type="button" class="inventory-btn" id="chronicles-btn" aria-haspopup="dialog" aria-controls="chronicles-dialog" disabled>▤ 王城紀事</button></div>
     <div class="exploration-bar">
         <div class="progress-container">
             <div class="progress-fill" id="progress-fill"></div>
@@ -831,6 +851,16 @@
         </div>
     </div>
 
+    <dialog id="chronicles-dialog" aria-labelledby="chronicles-title">
+        <h2 id="chronicles-title">王城紀事</h2>
+        <p>此處僅回顧本輪已確認的見聞，不會發放獎勵或改變進度。</p>
+        <div class="chronicles-tabs" role="tablist" aria-label="紀事分頁">
+            <button type="button" class="inventory-btn" id="chronicles-chapters" role="tab" aria-selected="true" aria-controls="chronicles-content">章節紀事</button>
+            <button type="button" class="inventory-btn" id="chronicles-memories" role="tab" aria-selected="false" aria-controls="chronicles-content">記憶殘片</button>
+        </div>
+        <div id="chronicles-content" role="tabpanel" tabindex="0" aria-labelledby="chronicles-chapters"></div>
+        <button type="button" class="inventory-btn" id="close-chronicles">關閉王城紀事</button>
+    </dialog>
     <script>
         const MAX_HP = 100;
         const STONE_COURT_BATTLE_EVENT = 'memory:stone_court_battle:completed';
@@ -1519,9 +1549,144 @@
             }
         };
 
+        // Shared with the ending predicate: the chronicles never owns unlock state.
+        const MESSENGER_MEMORY_REQUIREMENTS = Object.freeze([
+            { id: STONE_COURT_BATTLE_EVENT, chapter: 3, name: '燃燒石庭的記憶', hint: () => chronicleOwned('faded_oath_token') || chronicleRead('faded_oath_token') ? '可在已探索的誓言迴廊循信物重訪。' : '可在已探索的誓言迴廊尋找尚未接續的殘響。' },
+            { id: CITY_FALL_COMPLETE, chapter: 4, name: '王城最後一日的核心記憶', hint: () => chronicleOwned('last_oath_order') || chronicleRead('last_oath_order') ? '可在已探索的紀念廳循最後軍令重訪。' : '可在已探索的紀念廳尋找尚未完成的記錄。' }
+        ]);
+        const chronicleEvent = id => hasCompletedEvent(id);
+        const chronicleOwned = id => hasItem(id);
+        // Legacy migration sealed reward nodes in visitedNodes; do not treat those seals as historical proof.
+        const chronicleSeen = id => gameState.currentNode === id
+            || (storyTree[id]?.explorationGain === 0 && gameState.visitedNodes.includes(id));
+        const chronicleRead = id => chronicleEvent('memory:' + id)
+            || gameState.inventory.some(item => item.id === id && item.isUnread === false);
+        const chronicleChapter2 = () => chronicleOwned('royal_edict') || chronicleRead('royal_edict') || chronicleOwned('royal_seal') || chronicleEvent(SEAL_ACQUIRED_EVENT)
+            || chronicleEvent(LOTH_SPOKE_EVENT) || chronicleSeen('crypt_inscription')
+            || ['royal_crypt','crypt_archive','grace_2'].includes(gameState.currentNode) || gameState.lastGraceNode === 'grace_2';
+        const chronicleChapter3 = () => chronicleEvent(OATH_DOOR_OPEN_EVENT) || chronicleOwned('faded_oath_token') || chronicleRead('faded_oath_token') || chronicleEvent(STONE_COURT_BATTLE_EVENT) || chronicleEvent(OATH_MURAL_EVENT) || chronicleEvent(OATH_ORACLE_EVENT);
+        const chronicleChapter4 = () => chronicleSeen('war_memorial_hall') || chronicleOwned('last_oath_order') || chronicleRead('last_oath_order') || !!getCityFallChoice() || chronicleEvent('chapter4:throne:witnessed') || chronicleEvent(CITY_FALL_COMPLETE);
+        const chronicleChapter5 = () => chronicleSeen('final_throne_approach') || chronicleSeen('captain_encounter') || chronicleEvent(CAPTAIN_DEFEATED) || chronicleOwned('marika_secret_letter') || chronicleEvent(LETTER_READ);
+        const chronicleChoiceKnown = () => chronicleSeen('final_choice') || chronicleEvent(ENDING_KEEPER) || chronicleEvent(ENDING_MESSENGER);
+        function chronicleWarChoiceText() {
+            const choice = getCityFallChoice();
+            return choice === 'rescue' ? '你救出了被石柱壓住的同袍，部分副卷在火中損毀，必要的私函與見證仍被保存。'
+                : choice === 'records' ? '你優先護送較完整的王族文書，卻錯失救援同袍的機會；那隻未能握住的手留在記憶中。'
+                : '撤離時的見證與殘存文書仍被保存；這份舊進度沒有留下可驗證的具體抉擇。';
+        }
+        const CHRONICLE_CHAPTERS = [
+            { id: 1, name: '灰燼中的甦醒', discovered: () => gameStarted, complete: () => chronicleEvent(GUARDIAN_DEFEATED_EVENT), entries: [
+                [() => gameStarted, () => '你在冰冷石板上失憶甦醒，循著微光走入衰敗的王城。'],
+                [() => chronicleOwned('old_pendant') || chronicleRead('old_pendant'), () => chronicleRead('old_pendant') ? '褪色護符的舊徽記喚起了殘缺記憶；你曾與這座王城有過聯繫。' : '你在身上找到一枚帶有模糊王室徽記的褪色護符，尚可在背包中細讀。'],
+                [() => chronicleOwned('rusted_sword') || chronicleEvent(SWORD_ACQUIRED_EVENT), () => '你從遺骸手中取得生鏽的直劍，熟悉的重量仍未被歲月抹去。'],
+                [() => chronicleEvent(GUARDIAN_DEFEATED_EVENT), () => '守靈犬已被擊敗，通往青銅大門的阻礙消失。' + (chronicleOwned('gate_key') ? '地下室鑰匙由你保管。' : '') + (chronicleSeen('open_gate') || chronicleChapter2() ? '你開啟青銅大門，沿石階走向地底。' : '')]
+            ] },
+            { id: 2, name: '被抹去的王朝', discovered: chronicleChapter2, complete: () => chronicleOwned('royal_seal') || chronicleEvent(SEAL_ACQUIRED_EVENT) || chronicleEvent(OATH_DOOR_OPEN_EVENT), entries: [
+                [chronicleChapter2, () => '王族墓室留下遭刮除的徽紋與燒毀的記錄。' + (chronicleSeen('crypt_inscription') ? '碑文中被削去的姓氏，使這段歷史顯得更加殘缺。' : '')],
+                [() => chronicleOwned('royal_edict') || chronicleRead('royal_edict'), () => chronicleRead('royal_edict') ? '焦黑密詔的雙重王印與後添批註彼此矛盾；記憶中的石庭，曾有兩名女子和平並立。' : '你從文書架取得焦黑密詔，其中尚有未讀的記憶線索。'],
+                [() => chronicleEvent(LOTH_SPOKE_EVENT), () => '你在地底祭壇遇見守誓騎士洛斯。' + (chronicleEvent(LOTH_CASTLE_EVENT) || chronicleEvent(LOTH_ORDER_EVENT) ? '他的話使你知道，勝者留下的碑文並非王城唯一的記錄。' : '')],
+                [() => chronicleOwned('royal_seal') || chronicleEvent(SEAL_ACQUIRED_EVENT), () => '洛斯交付斷裂的王室印記，通往誓言迴廊的封印已有解開的可能。']
+            ] },
+            { id: 3, name: '兩位女王', discovered: chronicleChapter3, complete: () => chronicleEvent(STONE_COURT_BATTLE_EVENT) && hasOathClues(), entries: [
+                [() => chronicleEvent(OATH_DOOR_OPEN_EVENT), () => '王室印記解開了誓言迴廊，石壁保留著被後世刮去的家族徽紋。'],
+                [() => chronicleEvent(OATH_MURAL_EVENT) || chronicleEvent(OATH_ORACLE_EVENT), () => (chronicleEvent(OATH_MURAL_EVENT) ? '雙王石壁刻著兩族曾經合作的年代，兩名女子的手臂彼此靠近。' : '') + (chronicleEvent(OATH_ORACLE_EVENT) ? '神諭碑宣告神人選召，細微批註卻記下選召後逐漸開始的征伐。' : '')],
+                [() => chronicleOwned('faded_oath_token') || chronicleRead('faded_oath_token'), () => chronicleRead('faded_oath_token') ? '信物讓你重見和平石庭的約定：力量不該替她們決定誰值得被珍惜。' : '你取得褪金的誓約信物，尚未細讀其中的殘響。'],
+                [() => chronicleEvent(STONE_COURT_BATTLE_EVENT), () => '你承受了燃燒石庭的記憶，擊退黃金軍先鋒。黑焰鍛劍留下黃金灼痕，遠方的聲音命你帶走記錄。']
+            ] },
+            { id: 4, name: '王城的最後一日', discovered: chronicleChapter4, complete: () => chronicleEvent(CITY_FALL_COMPLETE), entries: [
+                [chronicleChapter4, () => '你走入重新修建的戰爭紀念廳。' + (chronicleSeen('conquest_stele') ? '征服碑將舊王城稱為背叛神意者。' : '') + (chronicleSeen('guard_war_record') ? '守衛私人記錄卻留下撤退與居民受難的另一面。' : '')],
+                [() => chronicleOwned('last_oath_order') || chronicleRead('last_oath_order'), () => chronicleRead('last_oath_order') ? '最後軍令要求保存王族私人文書；灼痕與雙族徽記將你帶回陷城的窄門。' : '禁衛軍文書室留下最後軍令，閱讀後或可補上戰爭的見證。'],
+                [() => !!getCityFallChoice() || chronicleEvent(CITY_FALL_COMPLETE), chronicleWarChoiceText],
+                [() => chronicleEvent('chapter4:throne:witnessed') || chronicleEvent(CITY_FALL_COMPLETE), () => '你見到瑪利喀斯擊敗宵眼女王後，兩位女王最後相見。' + (chronicleEvent('chapter4:bequest:witnessed') || chronicleEvent(CITY_FALL_COMPLETE) ? '宵眼女王主動託付殘存黑焰與未盡約定。' : '') + (chronicleEvent('chapter4:seal:accepted') || chronicleEvent(CITY_FALL_COMPLETE) ? '你記起自己是王城守誓者，曾自願由洛斯協助封存記憶，保護文書與見證。' : '')]
+            ] },
+            { id: 5, name: '未熄的黑焰', discovered: chronicleChapter5, complete: () => chronicleEvent(ENDING_KEEPER) || chronicleEvent(ENDING_MESSENGER), entries: [
+                [() => chronicleSeen('captain_encounter') || chronicleSeen('captain_training') || chronicleEvent(CAPTAIN_DEFEATED), () => '維爾薩仍守著最後一道命令。' + (chronicleSeen('captain_training') ? '授劍記錄證明他曾指導你使用黑焰鍛劍。' : '')],
+                [() => chronicleEvent(CAPTAIN_DEFEATED), () => '你擊敗了黑焰禁衛長，維爾薩終於認出昔日學生。' + (chronicleEvent(CAPTAIN_FAREWELL) ? '告別後，女王密藏向你開放。' : '')],
+                [() => chronicleOwned('marika_secret_letter') || chronicleEvent(LETTER_READ), () => chronicleEvent(LETTER_READ) ? '密函揭露瑪莉卡秘密保存黑焰，並以它創造梅琳娜；她不應被遺志束縛，仍有自行選擇的權利。這是本作的架空同人設定。' : '你取得未曾公開的密函，尚有未讀完的秘密。'],
+                [chronicleChoiceKnown, () => chronicleEvent(ENDING_KEEPER) ? '本輪結局：最後的守墓人。你選擇留下保存秘密，避免歷史再次成為爭奪的兵刃。' : chronicleEvent(ENDING_MESSENGER) ? '本輪結局：黑焰的傳信者。你帶著歷史離城，尋找梅琳娜，將選擇留給她。' : '你已走到最後的抉擇，尚未決定本輪旅途的終點。']
+            ] }
+        ];
+        const CHRONICLE_MEMORIES = [
+            { id: 'pendant', chapter: 1, found: () => chronicleOwned('old_pendant'), restored: () => chronicleRead('old_pendant'), name: '褪色護符的記憶', text: () => storyTree.items.itemGain.memoryText, hint: '可在背包的重要劇情道具中細讀隨身護符。' },
+            { id: 'sword', chapter: 1, found: () => chronicleOwned('rusted_sword'), restored: () => chronicleRead('rusted_sword'), name: '直劍的殘影', text: () => storyTree.get_sword.itemGain.memoryText, hint: '可在背包武器分類細讀已取得的直劍。' },
+            { id: 'edict', chapter: 2, found: () => chronicleOwned('royal_edict'), restored: () => chronicleRead('royal_edict'), name: '密詔中的石庭', text: () => ROYAL_EDICT.memoryText, hint: '可在重要劇情道具分類閱讀已取得的密詔。' },
+            { id: 'oath', chapter: 3, found: () => chronicleOwned('faded_oath_token'), restored: () => chronicleRead('faded_oath_token'), name: '石庭的約定', text: () => FADED_OATH_TOKEN.memoryText, hint: '可在重要劇情道具分類閱讀已取得的信物。' },
+            { id: STONE_COURT_BATTLE_EVENT, chapter: 3, found: () => chronicleRead('faded_oath_token'), restored: () => chronicleEvent(STONE_COURT_BATTLE_EVENT), name: '燃燒的石庭・黃金灼痕', text: () => STONE_COURT_VICTORY_TEXT, hint: '已讀信物後，可從誓言迴廊重訪石庭殘影，承受尚未完成的記憶。' },
+            { id: 'last_order', chapter: 4, found: () => chronicleOwned('last_oath_order'), restored: () => chronicleRead('last_oath_order'), name: '最後軍令的殘響', text: () => LAST_OATH_ORDER.memoryText, hint: '可在重要劇情道具分類閱讀已取得的軍令。' },
+            { id: CITY_FALL_COMPLETE, chapter: 4, found: () => chronicleRead('last_oath_order'), restored: () => chronicleEvent(CITY_FALL_COMPLETE), name: '王城最後一日的見證', text: () => chronicleWarChoiceText() + '\n\n' + storyTree.memory_broken_throne.text + '\n\n' + storyTree.memory_queens_last_words.text + '\n\n' + storyTree.memory_blackflame_bequest.text, hint: '可在紀念廳循已讀軍令重返記憶，完成最後相見與封存的見證。' },
+            { id: 'last_seal', chapter: 4, found: () => chronicleEvent('chapter4:bequest:witnessed') || chronicleEvent(CITY_FALL_COMPLETE), restored: () => chronicleEvent('chapter4:seal:accepted') || chronicleEvent(CITY_FALL_COMPLETE), name: '最後的封印', text: () => '你曾是宵眼女王麾下的王城守誓者，負責保存記錄與最後會面的見證。你自願請洛斯封住記憶，使征服者無從藉你找到秘密。\n\n' + storyTree.memory_seal_awakening.text, hint: '可循已恢復的王座廳記憶，繼續追索封存以前的片段。' },
+            { id: LETTER_READ, chapter: 5, found: () => chronicleOwned('marika_secret_letter'), restored: () => chronicleEvent(LETTER_READ), name: '瑪莉卡的秘密密函', text: () => '以下身世與黑焰傳承是本作架空同人設定，非原作已確認史實。\n\n' + storyTree.marika_letter_1.text + '\n\n' + storyTree.marika_letter_2.text + '\n\n' + storyTree.marika_letter_3.text, hint: '可在重要劇情道具分類分段讀完已取得的密函。' }
+        ].map(memory => ({ ...memory, endingRelated: memory.id === LETTER_READ || MESSENGER_MEMORY_REQUIREMENTS.some(requirement => requirement.id === memory.id) }));
+        function chroniclesBlocked() {
+            return !gameStarted || !document.getElementById('gameUI').classList.contains('visible')
+                || !!combat || !!gameState.battle || gameState.currentNode === 'death' || memorySession?.stage === 'lost'
+                || tutorialVisible || document.getElementById('shield-info').open
+                || document.getElementById('inventory-modal').classList.contains('active');
+        }
+        function syncChroniclesButton() {
+            const button = document.getElementById('chronicles-btn');
+            const disabled = !!chroniclesBlocked();
+            if (button.disabled !== disabled) button.disabled = disabled;
+        }
+        function chronicleParagraph(parent, text) {
+            const p = document.createElement('p');
+            p.textContent = text.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, ''); parent.appendChild(p);
+        }
+        function chronicleCard(parent, id, title, paragraphs, locked = false) {
+            const card = document.createElement('details'); card.className = 'chronicle-card'; card.dataset.chronicleId = String(id);
+            const summary = document.createElement('summary'); summary.textContent = title; card.appendChild(summary);
+            paragraphs.filter(Boolean).forEach(text => chronicleParagraph(card, text));
+            if (locked) card.classList.add('chronicle-locked');
+            parent.appendChild(card);
+        }
+        function renderChronicles(tab = 'chapters') {
+            const content = document.getElementById('chronicles-content'); content.replaceChildren();
+            ['chapters','memories'].forEach(id => document.getElementById('chronicles-' + id).setAttribute('aria-selected', String(id === tab)));
+            content.setAttribute('aria-labelledby', 'chronicles-' + tab);
+            if (tab === 'chapters') CHRONICLE_CHAPTERS.forEach(chapter => {
+                const complete = chapter.complete(), found = complete || chapter.discovered();
+                const state = complete ? '已完成' : found ? '探索中' : '尚未探索';
+                chronicleCard(content, 'chapter-' + chapter.id, `第 ${chapter.id} 章${found ? '｜' + chapter.name : ''}｜${state}`,
+                    found ? chapter.entries.filter(([when]) => when()).map(([,text]) => text()) : ['🔒 尚未留下可確認的見聞。'], !found);
+            });
+            else {
+                const restored = CHRONICLE_MEMORIES.filter(memory => memory.restored()).length;
+                chronicleParagraph(content, `已恢復 ${restored} / ${CHRONICLE_MEMORIES.length} 段記憶`);
+                CHRONICLE_MEMORIES.forEach(memory => {
+                    const done = memory.restored(), found = done || memory.found();
+                    chronicleCard(content, memory.id, `第 ${memory.chapter} 章｜${done ? memory.name + '｜已恢復' : found ? '尚未恢復' : '未知記憶'}${chronicleChoiceKnown() && memory.endingRelated ? '｜結局必要記憶' : ''}`,
+                        [done ? memory.text() : found ? memory.hint : '🔒 尚未找到能辨認這段殘響的線索。'], !found);
+                });
+                if (chronicleChoiceKnown()) {
+                    const section = document.createElement('section'); section.id = 'chronicles-ending-guide';
+                    chronicleParagraph(section, `黑焰的傳信者｜${canBeMessenger() ? '條件已齊備' : '仍有條件未齊備'}`);
+                    chronicleParagraph(section, `禁衛長勝利：${chronicleEvent(CAPTAIN_DEFEATED) ? '已完成' : '尚未完成'}；密函閱讀：${chronicleEvent(LETTER_READ) ? '已完成' : '尚未完成'}。`);
+                    MESSENGER_MEMORY_REQUIREMENTS.forEach(requirement => {
+                        const done = chronicleEvent(requirement.id);
+                        const known = CHRONICLE_CHAPTERS.find(c => c.id === requirement.chapter).discovered();
+                        chronicleParagraph(section, `${done ? requirement.name : '第 ' + requirement.chapter + ' 章必要記憶'}：${done ? '已完成' : '仍缺失'}。` + (!done ? known ? requirement.hint() : '請先尋找這一章尚未辨認的殘響。' : ''));
+                    });
+                    if (chronicleEvent(CAPTAIN_DEFEATED)) chronicleParagraph(section, '補完缺失記憶後，無須重打已擊敗的最終 Boss。');
+                    content.appendChild(section);
+                }
+            }
+        }
+        function openChronicles() {
+            if (chroniclesBlocked()) return false;
+            const dialog = document.getElementById('chronicles-dialog');
+            if (dialog.open) return false;
+            renderChronicles(); dialog.showModal(); document.getElementById('chronicles-chapters').focus(); return true;
+        }
+        document.getElementById('chronicles-btn').addEventListener('click', openChronicles);
+        document.getElementById('close-chronicles').addEventListener('click', () => document.getElementById('chronicles-dialog').close());
+        document.getElementById('chronicles-dialog').addEventListener('close', () => { syncChroniclesButton(); if (!document.getElementById('chronicles-btn').disabled) document.getElementById('chronicles-btn').focus(); });
+        ['chapters','memories'].forEach(tab => document.getElementById('chronicles-' + tab).addEventListener('click', () => renderChronicles(tab)));
+        const chroniclesObserver = new MutationObserver(syncChroniclesButton);
+        ['gameUI','inventory-modal','tutorialModal','shield-info','combat-panel'].forEach(id => chroniclesObserver.observe(document.getElementById(id), { attributes: true, attributeFilter: ['class','open','hidden'] }));
+
         function canEnterFinal() { return hasCompletedEvent(CITY_FALL_COMPLETE) || hasCompletedEvent(CAPTAIN_DEFEATED); }
         function canChooseEnding() { return hasCompletedEvent(CAPTAIN_DEFEATED) && hasCompletedEvent(LETTER_READ); }
-        function canBeMessenger() { return canChooseEnding() && hasCompletedEvent(STONE_COURT_BATTLE_EVENT) && hasCompletedEvent(CITY_FALL_COMPLETE); }
+        function canBeMessenger() { return canChooseEnding() && MESSENGER_MEMORY_REQUIREMENTS.every(requirement => hasCompletedEvent(requirement.id)); }
         function realEnemyId(state = gameState) { return state.currentNode === 'captain_encounter' ? 'captain' : 'guardian'; }
         function realBattleActive(state = gameState) {
             return ['corridor', 'captain_encounter'].includes(state.currentNode)
@@ -2294,6 +2459,7 @@
         });
 
         function updatePowerDisplay() {
+            syncChroniclesButton();
             const visibleHp = memorySession ? memorySession.player.hp : gameState.hp;
             document.getElementById('player-hp').textContent = `HP ${visibleHp} / ${MAX_HP}${memorySession ? '（記憶）' : ''}`;
             document.getElementById('player-health').value = visibleHp;
