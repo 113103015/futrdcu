@@ -19,7 +19,8 @@ exports.completeEnding = async (page, branch) => {
     assert.equal(await page.locator('#enemy-hp').innerText(), 'HP 150 / 150');
     await act('attack'); assert.equal((await state()).hp, preBattle.hp - 16);
     await act('attack'); assert.match(await page.locator('#enemy-intent').innerText(), /38 傷害/);
-    const hp = (await state()).hp; await act('defend'); assert.equal((await state()).hp, hp - 27);
+    assert.equal((await state()).inventory.find(i=>i.id==='old_royal_shield').upgradeLevel, 1);
+    const hp = (await state()).hp; await act('defend'); assert.equal((await state()).hp, hp - 21); // round(38 * .55), awakened shield
     const interrupted = await state(); await resume();
     assert.deepEqual(await state(), interrupted); assert.equal(await page.locator('#enemy-hp').innerText(), 'HP 150 / 150');
     for (let n=0; n<30 && (await state()).battle; n++) await act('defend');

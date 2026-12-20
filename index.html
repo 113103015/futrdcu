@@ -964,7 +964,9 @@
             isWeapon: false, isConsumable: true, isUnread: false, quantity: FLASK_CAPACITY
         });
         const SHIELD_ACQUIRED_EVENT = 'item:old_royal_shield:acquired';
-        // Initial defense is active; higher levels remain reserved without upgrade actions.
+        const SHIELD_AWAKENING_EVENT = 'upgrade:royal_shield:memory_awakening';
+        const SHIELD_AWAKENING_NOTICE = 'tutorial:royal_shield:memory_awakening:read';
+        // Chapter 4 awakens level +1; +2 remains reserved without an acquisition route.
         const SHIELD_DEFENSE_BY_LEVEL = Object.freeze([30, 45, 60]);
         const ROYAL_SHIELD = Object.freeze({
             id: 'old_royal_shield', name: '舊王城之盾',
@@ -1055,6 +1057,7 @@
         const PRE_FLASK_BACKUP_KEY = 'eldenRingGameSaveV2BackupBeforeFlask';
         const PRE_COMBAT_BACKUP_KEY = 'eldenRingGameSaveV2BackupBeforeCombat';
         const PRE_NOTICES_BACKUP_KEY = 'eldenRingGameSaveV2BackupBeforeKeyNotices';
+        const PRE_SHIELD_AWAKENING_BACKUP_KEY = 'eldenRingGameSaveV2BackupBeforeShieldAwakening';
 
         const gameState = {
             hp: MAX_HP,
@@ -2128,6 +2131,52 @@
             return changed;
         }
 
+        // Called only by real scene entry / shield acquisition, never by review or UI queries.
+        function awakenRoyalShield() {
+            if (memorySession || gameState.currentNode.startsWith('memory_')
+                || !hasCompletedEvent(CITY_FALL_COMPLETE) || hasCompletedEvent(SHIELD_AWAKENING_EVENT)) return false;
+            const shield = getQuickEquipment().shield;
+            if (!shield) return false;
+            try {
+                const raw = localStorage.getItem(SAVE_KEY);
+                if (raw !== null && localStorage.getItem(PRE_SHIELD_AWAKENING_BACKUP_KEY) === null) {
+                    localStorage.setItem(PRE_SHIELD_AWAKENING_BACKUP_KEY, raw);
+                }
+            } catch (error) {
+                showToast('無法保存盾牌甦醒前的備份；原進度與盾牌等級已保留。');
+                return false;
+            }
+            const previousLevel = shield.upgradeLevel;
+            const alreadyAwake = (previousLevel ?? 0) >= 1;
+            shield.upgradeLevel = Math.max(previousLevel ?? 0, 1);
+            completeEvent(SHIELD_AWAKENING_EVENT);
+            // Recognize an existing +1/+2 without claiming a new +0 → +1 upgrade.
+            const noticeRecorded = alreadyAwake && completeEvent(SHIELD_AWAKENING_NOTICE);
+            if (!saveGame()) {
+                if (previousLevel === undefined) delete shield.upgradeLevel;
+                else shield.upgradeLevel = previousLevel;
+                gameState.completedEvents = gameState.completedEvents.filter(id => id !== SHIELD_AWAKENING_EVENT
+                    && !(noticeRecorded && id === SHIELD_AWAKENING_NOTICE));
+                return false;
+            }
+            return true;
+        }
+
+        function getShieldDefense(shield) {
+            return SHIELD_DEFENSE_BY_LEVEL[shield.upgradeLevel ?? 0];
+        }
+
+        function getShieldDescription(shield) {
+            return ROYAL_SHIELD.desc + ((shield.upgradeLevel ?? 0) >= 1
+                ? '\n\n隨著守誓者失落記憶的回歸，昔日的持盾技巧亦逐漸甦醒。盾上的傷痕未曾消失，但你已重新理解這面盾牌所承載的誓言。' : '');
+        }
+
+        function getShieldEffect(shield) {
+            return `強化等級 +${shield.upgradeLevel ?? 0}。主動防禦時減傷 ${getShieldDefense(shield)}%。`
+                + ((shield.upgradeLevel ?? 0) === 0 ? '未來可強化。' : '更高等級的強化尚未開放。')
+                + '\n僅適用於選擇防禦的回合；攻擊與治療回合不享有減傷。';
+        }
+
         function restoreCombatState(state) {
             const before = JSON.stringify([state.hp, state.battle, state.currentNode]);
             if (state.hp === undefined) state.hp = MAX_HP;
@@ -2191,6 +2240,12 @@
                 enqueueTutorial('【系統提示：緋紅藥瓶】',
                     '獲得緋紅藥瓶 ×3。\n\n戰鬥時，每使用一瓶可恢復 35 HP，並消耗一回合。\n\n在賜福休息可補充至 3 瓶。透過右側道具欄可查看道具資訊。\n\n請在戰鬥中選擇使用緋紅藥瓶；HP 已滿時不會消耗藥瓶。', FLASK_TUTORIAL_EVENT);
             }
+            if (!memorySession && !gameState.currentNode.startsWith('memory_')
+                && hasCompletedEvent(SHIELD_AWAKENING_EVENT) && (getQuickEquipment().shield?.upgradeLevel ?? 0) >= 1) {
+                enqueueTutorial('守誓之力・甦醒',
+                    '沉睡的記憶終於回歸。\n\n你再次想起昔日握盾的姿態，以及那道曾經立下的誓言。\n\n盾牌依舊殘破，但持盾之人已不再是迷失於王城中的旅人。'
+                    + `\n\n舊王城之盾 +0 → +1\n防禦減傷：${SHIELD_DEFENSE_BY_LEVEL[0]}% → ${SHIELD_DEFENSE_BY_LEVEL[1]}%`, SHIELD_AWAKENING_NOTICE);
+            }
         }
 
         function acquireRoyalShield() {
@@ -2199,6 +2254,7 @@
             completeEvent(SHIELD_ACQUIRED_EVENT);
             gameState.inventory.push({ ...ROYAL_SHIELD });
             saveGame();
+            awakenRoyalShield();
             updateQuickEquipment();
             showToast('獲得道具：' + ROYAL_SHIELD.name, false, ROYAL_SHIELD);
             maybeShowItemTutorials();
@@ -2287,7 +2343,8 @@
                 && Number.isFinite(state.exploration) && Number.isFinite(state.power)
                 && Array.isArray(state.inventory)
                 && state.inventory.every(item => item && typeof item.id === 'string'
-                    && (item.id !== ROYAL_SHIELD.id || item.upgradeLevel === undefined || item.upgradeLevel === 0)
+                    && (item.id !== ROYAL_SHIELD.id || item.upgradeLevel === undefined
+                        || (Number.isInteger(item.upgradeLevel) && item.upgradeLevel >= 0 && item.upgradeLevel < SHIELD_DEFENSE_BY_LEVEL.length))
                     && (item.id !== CRIMSON_FLASK.id || item.quantity === undefined
                         || (Number.isInteger(item.quantity) && item.quantity >= 0)))
                 && (state.equippedWeapon == null || (typeof state.equippedWeapon.id === 'string'
@@ -2419,7 +2476,8 @@
             
             let html = '<div class="item-detail-view">';
             html += `<div class="item-detail-name ${selectedItem.isWeapon ? 'weapon-name' : 'relic-name'}">${selectedItem.name}</div>`;
-            html += `<div class="item-detail-desc">${selectedItem.desc}</div>`;
+            html += `<div class="item-detail-desc">${selectedItem.id === ROYAL_SHIELD.id
+                ? getShieldDescription(selectedItem) + '<br><br>' + getShieldEffect(selectedItem) : selectedItem.desc}</div>`;
             
             if (selectedItem.id === CRIMSON_FLASK.id) {
                 html += `<div class="item-detail-desc">數量：${selectedItem.quantity}/${FLASK_CAPACITY}。戰鬥中每瓶恢復 35 HP，使用會消耗一回合；在賜福休息補充至 3 瓶。請透過戰鬥治療按鈕使用。</div>`;
@@ -2531,12 +2589,12 @@
             const shieldButton = document.getElementById('quick-shield');
             shieldButton.querySelector('.quick-slot-name').textContent = shield ? shield.name : '未取得';
             shieldButton.querySelector('.quick-slot-state').textContent = shield
-                ? `已取得 · 強化 +${shield.upgradeLevel ?? 0}\n主動防禦減傷 ${SHIELD_DEFENSE_BY_LEVEL[shield.upgradeLevel ?? 0]}%`
+                ? `已取得 · 強化 +${shield.upgradeLevel ?? 0}\n主動防禦減傷 ${getShieldDefense(shield)}%`
                 : '強化等級：— · 查看資訊';
-            document.getElementById('shield-info-description').textContent = shield ? ROYAL_SHIELD.desc
+            document.getElementById('shield-info-description').textContent = shield ? getShieldDescription(shield)
                 : '尚未取得。擊敗守靈犬後，可在深淵長廊調查守衛遺骸。';
             document.getElementById('shield-info-effect').textContent = shield
-                ? `強化等級 +${shield.upgradeLevel ?? 0}。主動防禦時減傷 ${SHIELD_DEFENSE_BY_LEVEL[shield.upgradeLevel ?? 0]}%。未來可強化。\n僅適用於選擇防禦的回合；攻擊與治療回合不享有減傷。` : '';
+                ? getShieldEffect(shield) : '';
         }
 
         function openQuickInventory(category) {
@@ -2733,7 +2791,7 @@
             }
             else {
                 const shield = getQuickEquipment().shield;
-                const reduction = action === 'defend' ? (memory ? 0.3 : shield ? SHIELD_DEFENSE_BY_LEVEL[shield.upgradeLevel ?? 0] / 100 : 0.15) : 0;
+                const reduction = action === 'defend' ? (memory ? 0.3 : shield ? getShieldDefense(shield) / 100 : 0.15) : 0;
                 const damage = Math.max(0, Math.round((phase === 2 ? enemy.heavy : enemy.normal) * (1 - reduction)));
                 player.hp = Math.max(0, player.hp - damage);
                 if (action === 'defend') entry.player = `防禦：減少 ${(phase === 2 ? enemy.heavy : enemy.normal) - damage} 傷害（減傷 ${Math.round(reduction * 100)}%）。`;
@@ -3027,6 +3085,7 @@
                 }
             }
 
+            awakenRoyalShield();
             maybeShowItemTutorials();
             maybeShowKeyNotices();
             updateQuickEquipment();
