@@ -44,7 +44,7 @@ const server = http.createServer((req, res) => {
             assert.equal((await state()).currentNode, 'corridor');
             assert.equal(await combat().count(), 0);
             assert.match(await page.locator('#text-display').innerText(), /守靈犬已不復存在/);
-            assert.equal(await page.locator('#scene-image').getAttribute('src'), null);
+            assert.equal(await page.locator('#scene-image').getAttribute('src'), './images/ch1_corridor_cleared.webp');
             assert.equal(await page.getByRole('button', { name: '返回賜福點', exact: true }).count(), 1);
         };
         const continueUI = async () => {
