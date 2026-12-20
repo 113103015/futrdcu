@@ -103,7 +103,14 @@ const server = http.createServer((req, res) => {
                 await page.waitForTimeout(900); // Let the existing narrative fade finish before visual review.
                 await page.screenshot({ path: process.env.CITY_FALL_SCREENSHOT, fullPage: true });
             }
-            await click('帶著見證返回現實'); assert.equal((await state()).currentNode, 'city_fall_return');
+            await page.getByRole('button', { name: '帶著見證返回現實', exact: true }).click(); await page.waitForTimeout(380);
+            assert.equal(await page.locator('#tutorial-title').innerText(), '守誓之力・甦醒');
+            assert.match(await page.locator('#tutorial-text').innerText(), /舊王城之盾 \+0 → \+1[\s\S]*30% → 45%/);
+            assert.equal((await state()).currentNode, 'city_fall_return');
+            assert.equal((await state()).completedEvents.filter(e => e === 'upgrade:royal_shield:memory_awakening').length, 1);
+            // The only real-resource change on returning is the specified +0 → +1 shield awakening.
+            baseline.inventory.find(i => i.id === 'old_royal_shield').upgradeLevel = 1;
+            await dismiss();
             assert.deepEqual(resources(await state()), baseline); await noLeaks();
             assert.equal((await state()).completedEvents.filter(e => e === 'chapter4:memory:completed').length, 1);
             branchSaves.push(await state());

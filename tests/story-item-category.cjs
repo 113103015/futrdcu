@@ -27,7 +27,11 @@ try{
  const old=await page.evaluate(()=>({...gameState,currentNode:'queen_reliquary',lastGraceNode:'grace_4',hp:73,power:10,exploration:60,
  inventory:[{...storyTree.win.itemGain},{...storyTree.items.itemGain,isUnread:false},{...ROYAL_EDICT},{...ROYAL_SEAL},{...FADED_OATH_TOKEN,isUnread:false},{...LAST_OATH_ORDER,isUnread:false},{...MARIKA_LETTER,isUnread:false},{...storyTree.get_sword.itemGain,isUnread:false},{...ROYAL_SHIELD},{...CRIMSON_FLASK,quantity:1}],
  equippedWeapon:{...storyTree.get_sword.itemGain,isUnread:false},completedEvents:[KEY_NOTICES_READY,GUARDIAN_DEFEATED_EVENT,OATH_DOOR_OPEN_EVENT,OATH_MURAL_EVENT,OATH_ORACLE_EVENT,STONE_COURT_BATTLE_EVENT,CITY_FALL_COMPLETE,CITY_FALL_RESCUE,LAST_ORDER_ACQUIRED,CAPTAIN_DEFEATED,CAPTAIN_FAREWELL,LETTER_ACQUIRED,LETTER_READ,SHIELD_ACQUIRED_EVENT,SHIELD_TUTORIAL_EVENT,FLASK_ACQUIRED_EVENT,FLASK_TUTORIAL_EVENT,'memory:old_pendant','memory:rusted_sword','memory:faded_oath_token','memory:last_oath_order'],hasSeenGraceTutorial:true,hasSeenRelicTutorial:true,hasSeenWeaponTutorial:true}));
- await page.evaluate(s=>{localStorage.setItem(SAVE_KEY,JSON.stringify(s));localStorage.setItem(LEGACY_BACKUP_KEY,'exact-old-backup');},old);await resume();assert.deepEqual(await state(),old);
+ await page.evaluate(s=>{localStorage.setItem(SAVE_KEY,JSON.stringify(s));localStorage.setItem(LEGACY_BACKUP_KEY,'exact-old-backup');},old);await resume();
+ // This completed-chapter-4 V2 fixture now receives exactly the one shield awakening on load.
+ old.inventory.find(i=>i.id==='old_royal_shield').upgradeLevel=1;
+ old.completedEvents.push('upgrade:royal_shield:memory_awakening','tutorial:royal_shield:memory_awakening:read');
+ assert.deepEqual(await state(),old);
  const raw=await stored();await page.locator('#inventory-btn').click();
  assert.equal(await page.getByRole('button',{name:'武器 (1)',exact:true}).count(),1);assert.equal(await page.getByRole('button',{name:'道具 (2)',exact:true}).count(),1);
  await click('✦ 重要劇情道具 (7)');const names=await page.locator('.item-name').allTextContents();assert.deepEqual(names,old.inventory.slice(0,7).map(i=>i.name));
