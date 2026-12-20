@@ -232,7 +232,7 @@
 - **可共用此圖片的其他節點**：`broken_oracle`。
 - **中文生成提示詞**：原創暗黑奇幻概念美術，迴廊石壁浮雕特寫，兩名古代女子並肩站在庭門前的石刻浮雕，她們的臉部已被利器徹底刮毀成粗糙石面，衣襟各自留有銀灰火焰與暗金日輪的古老家族徽記且手臂靠近，旁側有一塊裂開的褪色暗金神諭石碑，側光凸顯鑿痕，寫實油畫質感，16:9。
 - **英文生成提示詞**：Original dark fantasy concept art, close view of an ancient stone relief mural in a dark corridor depicting two royal women standing side by side before a courtyard gate, their faces deliberately chiseled off into rough blank stone while their robes retain distinct silver-gray flame and tarnished dark-gold sun ring crests and their hands rest near each other, a cracked tarnished-gold oracle stele beside it, raking side light, realistic oil painting, no readable text, 16:9.
-- **優先級**：P1｜**狀態**：原圖已收到；面孔未刮毀，與既有文字衝突，暫不整合／待修正素材
+- **優先級**：P1｜**狀態**：新修正版已檢視；鼻口仍可辨認，依使用者指示忽略並保留文字備援
 
 #### IMG-12｜和平時期的石庭（記憶）
 - **所屬章節**：第三章（記憶場景）
@@ -308,7 +308,7 @@
 - **可共用此圖片的其他節點**：`conquest_stele`、`guard_war_record`、`royal_guard_archive`、`city_fall_return`。
 - **中文生成提示詞**：原創暗黑奇幻概念美術，古代王城戰爭紀念廳內部，整齊的新砌石牆覆蓋著底層焦黑裂縫，大廳中央矗立一座覆有薄金箔的冷硬征服紀念碑，側旁半掩著一扇禁衛軍文書室石門，門檻下流出細碎灰燼與垂落的無徽殘旗，冷冽高窗天光，寫實油畫質感，16:9。
 - **英文生成提示詞**：Original dark fantasy concept art, interior of a solemn war memorial hall, newly laid smooth stone masonry covering older scorched cracks beneath, a cold gold-leafed conquest obelisk in the center, a half-open archive doorway to the side with ash spilling over the threshold and a faded crestless banner, cold shaft of overcast light, realistic oil painting, no readable text, 16:9.
-- **優先級**：P1｜**狀態**：未提供原始圖片，保留無圖文字備援
+- **優先級**：P1｜**狀態**：已整合（最終補圖；1536×864 WebP）
 
 #### IMG-16｜王城陷落・窄門撤離（記憶）
 - **所屬章節**：第四章（記憶場景）
@@ -482,9 +482,9 @@
 
 本次基底：`origin/main` 的 `acd5d94`（PR #21 已合併）。保留上方原始美術規劃與第一批歷史紀錄；此節為最新交付狀態。
 
-- 已整合 **20／22** 張規劃場景圖（P0 14／14、P1 6／8），另保留既有 `images/grace.jpg`。
+- 已整合 **21／22** 張規劃場景圖（P0 14／14、P1 7／8），另保留既有 `images/grace.jpg`。
 - **IMG-11**：已收到原始 JPEG，但浮雕兩人的五官仍清楚，與「面孔都被刮毀」的劇情及本文件要求衝突；未轉檔、未接入。`twin_queens_mural` 與 `broken_oracle` 保留文字，未以其他地點冒充。
-- **IMG-15**：未提供。`war_memorial_hall`、`conquest_stele`、`guard_war_record`、`royal_guard_archive`、`city_fall_return` 保留文字，紀念廳門外圖不代替內部。
+- **IMG-15**：本次補圖已接入 `war_memorial_hall`、`conquest_stele`、`guard_war_record`。文書室 `royal_guard_archive` 及其中的 `city_fall_return` 仍保留文字，避免將主廳圖片誤當側室內部。`grace_3` 繼續使用原有 grace.jpg。
 - 額外 **REF-SHIELD-01** 仍僅供設計參考，不增加道具圖片介面。
 - 本批 12 張原始 JPEG 另備份在交付工作區的 `later-scenes-originals.zip`，未加入公開 Pages 資源；完整來源、SHA-256、容量與場景對照見 `art/SCENE_ART_INVENTORY.md`。第一批已提交的原始備份保留不動。
 
@@ -508,3 +508,12 @@
 
 
 長篇陷城記憶、黑焰託付、封印與結局使用較緊湊的完整比例圖片（最高 160px），避免圖片額外擠壓閱讀與主要操作；一般場景維持原有圖片規則，戰鬥維持既有 190px 上限。長文在較矮視窗仍可自然捲動。
+
+
+## 最終補圖審核
+
+基底為已合併 PR #22 的 main `343ec13`。使用者提供「最終.zip」中的兩張 2688×1512 JPEG。
+
+- IMG-15：`Gemini_Generated_Image_3e59ba1710fc9642.jpeg`，覆金征服碑、修補石牆、半掩側門與灰燼符合場景，接入上述三個主廳節點。圖片中的賜福只作場景描繪；看圖不休息、不回血、不補瓶，也不更新 lastGraceNode。
+- IMG-11：`Gemini_Generated_Image_cd7eaff5a5d8445c.jpeg`，雖有鑿毀痕跡，但鼻口等五官仍可辨認，不符「兩張臉無法辨認五官」設定；依使用者「如有不合就忽略」指示不轉檔、不接入，原圖備份保留。
+- 正式場景目前 21／22 張；僅 IMG-11 待適用素材。不修改劇情、物品、賜福規則或存檔格式。

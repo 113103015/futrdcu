@@ -8,7 +8,7 @@ const art = {
     sword: 'ch1_fallen_guard_sword.webp', altar: 'ch2_underground_altar.webp', loth: 'ch2_npc_loth.webp',
     corridor: 'ch3_oath_corridor.webp', peace: 'ch3_stone_court_peace.webp', burning: 'ch3_stone_court_burning.webp',
     memorialGate: 'ch3_war_memorial_gate.webp', narrowGate: 'ch4_city_fall_narrow_gate.webp', bequest: 'ch4_broken_throne_queens.webp',
-    seal: 'ch4_last_seal_chamber.webp', captain: 'ch5_captain_vaeltha.webp', reliquary: 'ch5_queen_reliquary.webp',
+    memorial: 'ch4_war_memorial_hall.webp', seal: 'ch4_last_seal_chamber.webp', captain: 'ch5_captain_vaeltha.webp', reliquary: 'ch5_queen_reliquary.webp',
     keeper: 'ending_keeper.webp', messenger: 'ending_messenger.webp'
 };
 const server = http.createServer((req, res) => {
@@ -163,7 +163,7 @@ async function run() {
             }),name),true);
         }
         assert.deepEqual(errors,[]); assert.deepEqual(badImages,[]);
-        console.log('PASS all 20 decoded WebP assets / Pages subpath, title and guide backgrounds / lazy requests, aspect and layout, real hound victory / shield / return / old V2 reload / new game, gate lock / crypt sharing / text-only fallback / stale callback protection, desktop battle controls, no image 404 or JS exceptions');
+        console.log('PASS all 21 decoded WebP assets / Pages subpath, title and guide backgrounds / lazy requests, aspect and layout, real hound victory / shield / return / old V2 reload / new game, gate lock / crypt sharing / text-only fallback / stale callback protection, desktop battle controls, no image 404 or JS exceptions');
     } finally { if(browser) await browser.close(); await new Promise(resolve=>server.close(resolve)); }
 }
 if (require.main === module) run().catch(e=>{console.error(e);process.exitCode=1;});
@@ -210,7 +210,15 @@ async function narrativeTransitions(page, { state, dismiss, click, picture, abse
     await click('返回現實'); await picture(art.corridor);
     await click('循著信物重訪石庭殘影'); await click('重溫燃燒石庭的線索'); await absent();
     await click('返回現實'); await click('走向戰爭紀念廳的門扉'); await absent();
-    await click('進入戰爭紀念廳'); await absent(); // IMG-15 is not supplied.
+    const beforeHall=await state();
+    await click('進入戰爭紀念廳'); await picture(art.memorial); await shot('war-memorial-hall');
+    const inHall=await state();
+    for(const key of ['hp','lastGraceNode','inventory','power','exploration']) assert.deepEqual(inHall[key],beforeHall[key]); // Seeing the painted grace does not rest or award items.
+    await resume(); await picture(art.memorial);
+    await click('調查黃金律法的征服碑文'); await picture(art.memorial);
+    await click('返回紀念廳'); await click('調查守衛的私人戰爭記錄'); await picture(art.memorial);
+    await click('返回紀念廳'); await click('前往禁衛軍文書室'); await absent();
+    await click('返回紀念廳'); await picture(art.memorial);
     await click('循著軍令重返最後一日'); await picture(art.narrowGate);
     const beforeChoice=await state();
     for(const branch of ['rescue','records']) {
