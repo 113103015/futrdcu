@@ -106,3 +106,9 @@
 - 原始素材完整保留於 `art/sources/initial-scenes/`，不供遊戲執行時載入。既有 `images/grace.jpg` 不變。
 - 盾牌實際參考圖：`art/sources/initial-scenes/Gemini_Generated_Image_6ba241d568d3aff0.jpeg`（REF-SHIELD-01）。僅供徽記與材質審核；其尖底外形尚未經指定為正式盾型，原有圓盾規範保持不變。不新增盾牌圖片 UI。
 - IMG-05 不包含盾牌，僅作戰後長廊建築參考；後續盾牌一致性檢核改用 REF-SHIELD-01，盾型仍須另行確認。
+
+
+## 全章節交付補充
+
+本次依目前規範、原始圖片與實際劇情整合 20／22 張場景圖。IMG-11 的完整浮雕人臉不符合「刮毀面孔」設定，保留原圖待修正；IMG-15 尚未提供，兩者不以其他地點替代。圖像、尺寸、容量、雜湊與劇情狀態對照見 `art/SCENE_ART_INVENTORY.md`。
+後段大型原圖另行備份，不全部提交公開 Pages。既有美術規範、第一批備份與 grace.jpg 保留，不因本次整合重新生成或改畫。

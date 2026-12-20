@@ -80,7 +80,7 @@
 - **可共用此圖片的其他節點**：無。
 - **中文生成提示詞**：原創暗黑奇幻概念美術，昏暗石牆角落一具靠牆的古代守衛枯骨遺骸，枯手緊握一把無裝飾的生鏽直劍，直劍具有微內彎劍鍔，劍脊處隱約留有一道淡金燒灼痕跡，身旁覆蓋灰燼，寫實油畫質感，低彩度冷灰與鏽鐵色調，16:9。
 - **英文生成提示詞**：Original dark fantasy concept art, skeletal remains of an ancient castle guard slumped against a damp stone wall corner, bony fingers gripping a plain rusted straight sword with a subtly inward-curved crossguard and a faint pale-gold scorch mark along the blade ridge, dust and ash, dim side light, realistic oil painting, muted iron and slate tones, no text, 16:9.
-- **優先級**：P1｜**狀態**：原始 JPEG 已收到並備份，尚未轉檔／整合
+- **優先級**：P1｜**狀態**：已整合（全章節批次；1536×864 WebP）
 
 #### IMG-04｜深淵長廊・守靈犬
 - **所屬章節**：第一章
@@ -174,7 +174,7 @@
 - **可共用此圖片的其他節點**：`oath_corridor_door`。
 - **中文生成提示詞**：原創暗黑奇幻概念美術，王族墓室深處的荒廢地底祭壇，中央巨大黑焰石盆早已熄滅只餘冷灰，石盆旁另立一縷微弱柔和的金色賜福光芒，遠處石柱陰影中隱約站著一名雙眼纏灰布的老騎士剪影，盡頭有刻紋封印石門，寫實油畫質感，16:9。
 - **英文生成提示詞**：Original dark fantasy concept art, abandoned subterranean altar deep in the royal crypt, a cold extinguished black-flame stone brazier in the center with a small gentle golden grace light beside it, silhouette of an old blindfolded knight resting in the shadow of a stone pillar in the background, a sealed carved stone door at the far end, realistic oil painting, restrained dark fantasy tones, no text, 16:9.
-- **優先級**：P0｜**狀態**：原始 JPEG 已收到並備份，尚未轉檔／整合
+- **優先級**：P0｜**狀態**：已整合（全章節批次；1536×864 WebP）
 
 #### IMG-09｜守誓騎士・洛斯
 - **所屬章節**：第二章（跨第三、四章對話共用）
@@ -192,7 +192,7 @@
 - **可共用此圖片的其他節點**：`npc_loth_castle`、`npc_loth_order`、`npc_loth_pendant`、`npc_loth_edict`、`npc_loth_seal`、`npc_loth_queens`、`npc_loth_burning_court`、`npc_loth_city_fall`。
 - **中文生成提示詞**：原創暗黑奇幻概念美術，中近景人物描繪，年邁的古代守誓騎士洛斯倚靠在地下祭壇石柱陰影中，雙眼纏繞粗糙灰舊亞麻布條，身穿磨損暗鐵殘甲與褪色布衣，寫實比例與滄桑面容，背景微弱賜福側光照亮盔甲邊緣，油畫質感，低彩度，無文字，16:9。
 - **英文生成提示詞**：Original dark fantasy concept art, medium portrait of aging oathkeeper knight Loth leaning against a subterranean stone pillar, weathered face with worn gray linen blindfold over his eyes, battered dark iron armor and faded cloth, restrained realistic proportions, subtle side rim light from a distant faint grace, oil painting texture, muted dark palette, no text, 16:9.
-- **優先級**：P1｜**狀態**：原始 JPEG 已收到並備份，尚未轉檔／整合
+- **優先級**：P1｜**狀態**：已整合（全章節批次；1536×864 WebP）
 
 ---
 
@@ -214,7 +214,7 @@
 - **可共用此圖片的其他節點**：`oath_token_altar`。
 - **中文生成提示詞**：原創暗黑奇幻概念美術，王城深處幽深的古代石造誓言迴廊，兩側石壁刻有層層疊加的銀灰火焰與暗金日輪交疊徽記雕刻，覆刻的暗金線條已斑駁剝落，細碎金箔卡在鑿痕中，中央有一座無神像的小型石祭壇，冷風與微光穿過長廊，寫實油畫質感，16:9。
 - **英文生成提示詞**：Original dark fantasy concept art, deep ancient stone oath corridor, carved stone walls showing overlapping layers of intertwined silver-gray flame and tarnished dark-gold sun ring reliefs with flaking muted gold leaf caught in chisel marks, a small unadorned stone altar in the foreground, cold draft and dim ambient light, realistic oil painting, desaturated stone and faded gold palette, no text, 16:9.
-- **優先級**：P0｜**狀態**：待生成（Batch 3）
+- **優先級**：P0｜**狀態**：已整合（全章節批次；1536×864 WebP）
 
 #### IMG-11｜雙王石壁與破碎神諭碑
 - **所屬章節**：第三章
@@ -232,7 +232,7 @@
 - **可共用此圖片的其他節點**：`broken_oracle`。
 - **中文生成提示詞**：原創暗黑奇幻概念美術，迴廊石壁浮雕特寫，兩名古代女子並肩站在庭門前的石刻浮雕，她們的臉部已被利器徹底刮毀成粗糙石面，衣襟各自留有銀灰火焰與暗金日輪的古老家族徽記且手臂靠近，旁側有一塊裂開的褪色暗金神諭石碑，側光凸顯鑿痕，寫實油畫質感，16:9。
 - **英文生成提示詞**：Original dark fantasy concept art, close view of an ancient stone relief mural in a dark corridor depicting two royal women standing side by side before a courtyard gate, their faces deliberately chiseled off into rough blank stone while their robes retain distinct silver-gray flame and tarnished dark-gold sun ring crests and their hands rest near each other, a cracked tarnished-gold oracle stele beside it, raking side light, realistic oil painting, no readable text, 16:9.
-- **優先級**：P1｜**狀態**：待生成（Batch 3）
+- **優先級**：P1｜**狀態**：原圖已收到；面孔未刮毀，與既有文字衝突，暫不整合／待修正素材
 
 #### IMG-12｜和平時期的石庭（記憶）
 - **所屬章節**：第三章（記憶場景）
@@ -250,7 +250,7 @@
 - **可共用此圖片的其他節點**：`memorySession.stage === 'peace'`。
 - **中文生成提示詞**：原創暗黑奇幻概念美術，和平時期的古老王城潔白石庭，陽光溫柔穿過完好無損的古典石廊拱門與石柱，兩名年輕女子並肩坐在庭中矮階上輕聲交談（克制側影），一人深色長袍帶銀灰火焰暗紋、一人淺色長袍帶暗金日輪邊飾，庭門旁靠放一面完好刻有銀灰火焰與暗金日輪交疊徽記的古盾，暖色自然日光，細膩油畫質感，無文字，16:9。
 - **英文生成提示詞**：Original dark fantasy concept art, peaceful era of the royal stone courtyard bathed in warm natural sunlight streaming through intact classical stone archways and pillars, two young women seated side by side on low stone steps in quiet conversation shown in restrained side-back silhouette, one in dark robes with subtle silver-gray flame trim and one in pale robes with muted dark-gold sun ring trim, an undamaged round iron shield bearing an intertwined silver-gray flame and dark-gold sun ring crest resting by the gate, realistic oil painting, serene warm daylight, no text, 16:9.
-- **優先級**：P0｜**狀態**：待生成（Batch 4）
+- **優先級**：P0｜**狀態**：已整合（全章節批次；1536×864 WebP）
 
 #### IMG-13｜燃燒的石庭與黃金軍先鋒（記憶戰鬥）
 - **所屬章節**：第三章（記憶戰鬥）
@@ -268,7 +268,7 @@
 - **可共用此圖片的其他節點**：無（限 `fire` 與 `vanguard` 戰鬥中使用）。
 - **中文生成提示詞**：原創暗黑奇幻概念美術，與和平石庭完全相同的石造庭院建築格局，此刻卻被戰火與濃煙吞沒，廊柱焦黑碎裂，庭院對面一名身穿厚重暗金甲冑的黃金軍先鋒拖著長柄武器逼近，畫面前景邊緣隱約可見握持中的完好黑焰鍛劍（內彎劍鍔）與刻有銀灰火焰和暗金日輪交疊徽記的圓盾，火光與煙塵交錯，寫實油畫質感，無文字，16:9。
 - **英文生成提示詞**：Original dark fantasy concept art, exact same stone courtyard architecture as the peaceful courtyard now engulfed in fire, smoke, and shattered pillars, an armored Golden Vanguard soldier in heavy muted gold-plate advancing with a polearm from across the burning yard, subtle foreground edge showing an intact forged sword with inward-curved crossguard and faint dark flame along the ridge alongside a round shield bearing the intertwined silver-gray flame and dark-gold sun ring crest, realistic oil painting, dramatic firelight and ash, no text, 16:9.
-- **優先級**：P0｜**狀態**：待生成（Batch 4）
+- **優先級**：P0｜**狀態**：已整合（全章節批次；1536×864 WebP）
 
 #### IMG-14｜戰爭紀念廳門前
 - **所屬章節**：第三章（轉入第四章門扉）
@@ -286,7 +286,7 @@
 - **可共用此圖片的其他節點**：無。
 - **中文生成提示詞**：原創暗黑奇幻概念美術，幽深迴廊盡頭一扇緊閉的巨大石銅重門，門扉上並列著兩族古老徽記卻被一道黑色焦灼火痕貫穿，門前石階散落著未刻完姓名的殘破紀念石塊，寫實油畫質感，低彩度炭黑與冷灰石色，16:9。
 - **英文生成提示詞**：Original dark fantasy concept art, massive sealed stone-and-bronze gate at the end of a dark corridor, twin royal crests on the doors scarred across by a black-flame burn mark, unfinished nameless memorial stones scattered along the threshold, realistic oil painting, cold muted slate and soot tones, no readable text, 16:9.
-- **優先級**：P1｜**狀態**：待生成（Batch 4）
+- **優先級**：P1｜**狀態**：已整合（全章節批次；1536×864 WebP）
 
 ---
 
@@ -308,7 +308,7 @@
 - **可共用此圖片的其他節點**：`conquest_stele`、`guard_war_record`、`royal_guard_archive`、`city_fall_return`。
 - **中文生成提示詞**：原創暗黑奇幻概念美術，古代王城戰爭紀念廳內部，整齊的新砌石牆覆蓋著底層焦黑裂縫，大廳中央矗立一座覆有薄金箔的冷硬征服紀念碑，側旁半掩著一扇禁衛軍文書室石門，門檻下流出細碎灰燼與垂落的無徽殘旗，冷冽高窗天光，寫實油畫質感，16:9。
 - **英文生成提示詞**：Original dark fantasy concept art, interior of a solemn war memorial hall, newly laid smooth stone masonry covering older scorched cracks beneath, a cold gold-leafed conquest obelisk in the center, a half-open archive doorway to the side with ash spilling over the threshold and a faded crestless banner, cold shaft of overcast light, realistic oil painting, no readable text, 16:9.
-- **優先級**：P1｜**狀態**：待生成（Batch 5）
+- **優先級**：P1｜**狀態**：未提供原始圖片，保留無圖文字備援
 
 #### IMG-16｜王城陷落・窄門撤離（記憶）
 - **所屬章節**：第四章（記憶場景）
@@ -326,7 +326,7 @@
 - **可共用此圖片的其他節點**：`memory_fall_aftermath`。
 - **中文生成提示詞**：原創暗黑奇幻概念美術，王城陷落當日的窄門撤離現場，遠方城牆折斷且黃金軍旗幟在濃煙與火光中逼近，近處一名受傷王城守衛被倒塌石柱壓住、向通道伸出沾滿灰燼的手，地面散落著邊緣正被火舌引燃的成束羊皮紙文書，悲壯緊迫的火光與煙塵，寫實油畫質感，16:9。
 - **英文生成提示詞**：Original dark fantasy concept art, chaotic narrow gate during the fall of the royal city, shattered city walls and Golden Army banners advancing through smoke in the distance, in the foreground a wounded castle guard pinned beneath a fallen stone pillar reaching out an ash-covered hand while bound parchment documents catch fire on the ground beside him, intense firelight and falling embers, realistic oil painting, no text, 16:9.
-- **優先級**：P0｜**狀態**：待生成（Batch 5）
+- **優先級**：P0｜**狀態**：已整合（全章節批次；1536×864 WebP）
 
 #### IMG-17｜破碎王座・兩位女王最後相見（記憶）
 - **所屬章節**：第四章（記憶場景）
@@ -344,7 +344,7 @@
 - **可共用此圖片的其他節點**：`memory_queens_last_words`、`memory_blackflame_bequest`。
 - **中文生成提示詞**：原創暗黑奇幻概念美術，從斷裂石柱後方窺視的破碎王座廳，碎石滿地與斷裂長刃橫陳，重傷的深色長袍女王倒坐於空王座前，另一名淺色金邊長袍女子蹲在她的面前，兩人掌心之間漂浮著一縷極微弱卻未熄滅的黑焰殘火，微光僅照亮彼此衣襟與飄落灰塵，悲傷克制的油畫質感，無文字，16:9。
 - **英文生成提示詞**：Original dark fantasy concept art, view from behind a broken stone pillar into a ruined throne hall, shattered throne and a broken long blade among rubble, a wounded queen in dark-trimmed robes seated before the throne while another woman in pale gold-trimmed robes kneels before her, a single tiny delicate wisp of unextinguished black flame hovering softly between their palms, illuminating only their crests and falling ash, deeply restrained somber oil painting, no text, 16:9.
-- **優先級**：P0｜**狀態**：待生成（Batch 5）
+- **優先級**：P0｜**狀態**：已整合（全章節批次；1536×864 WebP）
 
 #### IMG-18｜最後的封印（自願封存）
 - **所屬章節**：第四章（記憶場景）
@@ -362,7 +362,7 @@
 - **可共用此圖片的其他節點**：`memory_seal_awakening`。
 - **中文生成提示詞**：原創暗黑奇幻概念美術，狹小無光的地下封存石室，老騎士洛斯的背影正將一隻石匣推入牆後暗格，石臺上放置一枚護符與一面靠牆的雙族徽記圓盾，微弱將熄的燭火在冷石室中投下長影，沉靜告別的氛圍，寫實油畫質感，16:9。
 - **英文生成提示詞**：Original dark fantasy concept art, small lightless underground sealing chamber, back silhouette of knight Loth pushing a stone coffer into a hidden wall recess, a small pendant on a stone slab beside a round twin-crest shield leaning against the wall, a single dying candle casting long quiet shadows, solemn stillness, realistic oil painting, no text, 16:9.
-- **優先級**：P1｜**狀態**：待生成（Batch 5）
+- **優先級**：P1｜**狀態**：已整合（全章節批次；1536×864 WebP）
 
 ---
 
@@ -384,7 +384,7 @@
 - **可共用此圖片的其他節點**：`final_throne_approach`、`captain_training`、`captain_encounter`（戰鬥中）。
 - **中文生成提示詞**：原創暗黑奇幻概念美術，舊王座前庭的宏偉石門前，兩側排列著空洞的古代騎士空甲，門前中央矗立著高大沉重的黑焰禁衛長維爾薩，身穿經火燻黑的重型鐵甲、披風已化為灰燼殘片，甲縫與手中長劍僅透出微弱克制的黑焰餘燼，莊嚴孤絕的守門姿態，寫實油畫質感，無文字，16:9。
 - **英文生成提示詞**：Original dark fantasy concept art, grand stone gate of the old throne antechamber lined on both sides by hollow empty suits of ancient knight armor, standing alone before the door is Black Flame Captain Vaeltha in tall heavy soot-blackened iron plate, cloak reduced to tattered ash, only faint restrained dark-crimson embers glowing within armor seams and along his greatsword, tragic dignified guardian stance, realistic oil painting, no text, 16:9.
-- **優先級**：P0｜**狀態**：待生成（Batch 6）
+- **優先級**：P0｜**狀態**：已整合（全章節批次；1536×864 WebP）
 
 #### IMG-20｜女王密藏
 - **所屬章節**：第五章
@@ -402,7 +402,7 @@
 - **可共用此圖片的其他節點**：`captain_farewell`、`blackflame_vessel`、`claim_marika_letter`、`marika_letter_1`、`marika_letter_2`、`marika_letter_3`、`final_choice`。
 - **中文生成提示詞**：原創暗黑奇幻概念美術，幽靜無任何金銀財寶的王城密藏石室，中央石臺上有一具已經空置的薄壁古老封存器，器內僅餘微弱灰燼與一枚細小金環，旁邊石匣上放著一封以黑焰封蠟封緘的古老私函，靜謐柔和的微光灑落石臺，寫實油畫質感，無文字，16:9。
 - **英文生成提示詞**：Original dark fantasy concept art, quiet hidden royal reliquary chamber devoid of gold or treasure, in the center sits an emptied thin-walled ancient containment vessel holding only faint ash and a tiny gold ring, beside it on a stone coffer rests an unaddressed parchment letter sealed with black-flame wax, still contemplative ambient light, realistic oil painting, no readable text, 16:9.
-- **優先級**：P0｜**狀態**：待生成（Batch 6）
+- **優先級**：P0｜**狀態**：已整合（全章節批次；1536×864 WebP）
 
 #### IMG-21｜結局 A：最後的守墓人
 - **所屬章節**：結局
@@ -420,7 +420,7 @@
 - **可共用此圖片的其他節點**：無。
 - **中文生成提示詞**：原創暗黑奇幻概念美術，平靜莊嚴的王城地底祭壇，一名身穿舊騎士鎧甲的守誓者背影靜靜守候在石柱與封存文書的石匣旁，身旁放著古老圓盾，溫潤微弱的火光照亮石壁上未被改寫的銘文痕跡，孤獨而安詳的守望氛圍，寫實油畫質感，無文字，16:9。
 - **英文生成提示詞**：Original dark fantasy concept art, peaceful solemn subterranean altar, back view of a lone armored oathkeeper keeping quiet vigil beside a sealed stone coffer of royal records and an old twin-crest shield, warm gentle ember and grace light illuminating intact carved stone walls, serene stoic solitude, realistic oil painting, no text, 16:9.
-- **優先級**：P0｜**狀態**：待生成（Batch 6）
+- **優先級**：P0｜**狀態**：已整合（全章節批次；1536×864 WebP）
 
 #### IMG-22｜結局 B：黑焰的傳信者
 - **所屬章節**：結局
@@ -438,7 +438,7 @@
 - **可共用此圖片的其他節點**：無。
 - **中文生成提示詞**：原創暗黑奇幻概念美術，一名身穿舊騎士斗篷、懷抱古老文書與密函的旅人背影，正踏出陰暗廢棄王城的巨大石門，走向門外開闊微風吹拂的荒原遠景，身後王城隱於灰霧，前方天際透出克制柔和的晨曦微光，無人跡的自由遠方，寫實油畫質感，無文字，16:9。
 - **英文生成提示詞**：Original dark fantasy concept art, back view of a cloaked oathkeeper carrying bound royal parchments and a sealed letter stepping out through a massive ruined castle gate into an open windswept highland plain, the dark cursed citadel receding into mist behind, restrained cool-warm dawn light breaking over an untrodden horizon ahead, sense of quiet freedom, realistic oil painting, no text, 16:9.
-- **優先級**：P0｜**狀態**：待生成（Batch 6）
+- **優先級**：P0｜**狀態**：已整合（全章節批次；1536×864 WebP）
 
 ---
 
@@ -476,3 +476,35 @@
 - `open_gate` 使用 IMG-06，原本鑰匙條件不變；鎖定選項與其他場景不展示已開大門圖。
 - `royal_crypt`、`crypt_inscription`、`crypt_archive` 共用 IMG-07。不將墓室圖延伸至地底祭壇或洛斯對話。
 - 其餘記憶、維爾薩戰後、道具取得後的圖片切換規劃仍需後續按實際狀態審核，不在本批實作。
+
+
+## 全章節整合交付狀態
+
+本次基底：`origin/main` 的 `acd5d94`（PR #21 已合併）。保留上方原始美術規劃與第一批歷史紀錄；此節為最新交付狀態。
+
+- 已整合 **20／22** 張規劃場景圖（P0 14／14、P1 6／8），另保留既有 `images/grace.jpg`。
+- **IMG-11**：已收到原始 JPEG，但浮雕兩人的五官仍清楚，與「面孔都被刮毀」的劇情及本文件要求衝突；未轉檔、未接入。`twin_queens_mural` 與 `broken_oracle` 保留文字，未以其他地點冒充。
+- **IMG-15**：未提供。`war_memorial_hall`、`conquest_stele`、`guard_war_record`、`royal_guard_archive`、`city_fall_return` 保留文字，紀念廳門外圖不代替內部。
+- 額外 **REF-SHIELD-01** 仍僅供設計參考，不增加道具圖片介面。
+- 本批 12 張原始 JPEG 另備份在交付工作區的 `later-scenes-originals.zip`，未加入公開 Pages 資源；完整來源、SHA-256、容量與場景對照見 `art/SCENE_ART_INVENTORY.md`。第一批已提交的原始備份保留不動。
+
+### 實際圖片切換規則（優先於上方建議共用節點）
+
+| 圖片 | 實際顯示與撤下條件 |
+|---|---|
+| IMG-03 | 首次 `get_sword` 拾取敘事顯示；持有直劍／領取旗標的重訪或讀檔使用既有 afterAcquisition，隱藏原圖。 |
+| IMG-08／09 | `grace_2` 使用祭壇環境圖，所有現實 `npc_loth*` 對話共用洛斯圖；開門過場不保留背景仍關門的祭壇圖。 |
+| IMG-10 | `oath_corridor` 與 `oath_token_altar` 共用空祭壇環境，圖中沒有可拾取信物，取得後可繼續顯示。 |
+| IMG-12／13 | `memory_stone_court` 與 peace 顯示和平圖；fire／battle 顯示先鋒圖；won／lost／recap 撤下敵人圖，返回現實恢復迴廊。 |
+| IMG-14 | 記憶尚未完成、重門仍閉時顯示；完成燃燒石庭、文字敘述重門開縫後撤下閉門圖。 |
+| IMG-16 | 只在未作出第四章抉擇的 `memory_city_fall` 顯示；兩種 aftermath 及已選擇後的重讀均撤下受困守衛圖。 |
+| IMG-17 | 只在 `memory_blackflame_bequest` 顯示，前面的最後相見與對話不提前顯示掌間託付。 |
+| IMG-18 | 只在 `memory_seal_awakening` 顯示，不提前放在尚在商議封印的 `memory_last_seal`。 |
+| IMG-19 | 前庭、授劍記錄與 captain_encounter／戰鬥中可顯示；CAPTAIN_DEFEATED 後及告別撤下站立備戰圖，不移用密藏圖冒充前庭。 |
+| IMG-20 | 只在密函尚未取得的 queen_reliquary／blackflame_vessel 顯示；取信、讀信、重訪及最終抉擇不再出現匣上的信件。 |
+| IMG-21／22 | 僅在本輪對應結局旗標完成及其結局節點顯示；紀事回顧不載入或切換結局圖片。 |
+
+未提供／不符劇情的素材均不自行補畫或重製。盾型仍依第一批備註等待人工統一；本次不修改原圖、裝備數值或劇情文字。
+
+
+長篇陷城記憶、黑焰託付、封印與結局使用較緊湊的完整比例圖片（最高 160px），避免圖片額外擠壓閱讀與主要操作；一般場景維持原有圖片規則，戰鬥維持既有 190px 上限。長文在較矮視窗仍可自然捲動。

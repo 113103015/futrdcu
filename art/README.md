@@ -32,3 +32,6 @@ Pillow：RGB、LANCZOS 等比例縮小，2688×1512 → 1536×864；WebP `qualit
 | IMG-05 | `images/ch1_corridor_cleared.webp` | 2,563,171 | 212,302 | 91.7% |
 | IMG-06 | `images/ch2_bronze_gate.webp` | 2,760,702 | 230,514 | 91.7% |
 | IMG-07 | `images/ch2_royal_crypt.webp` | 2,675,577 | 235,754 | 91.2% |
+
+
+全章節最新進度、後段原圖保管與狀態切換見 [SCENE_ART_INVENTORY.md](SCENE_ART_INVENTORY.md)。本文件保留第一批的來源紀錄。
