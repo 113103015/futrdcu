@@ -55,7 +55,8 @@ const server = http.createServer((req, res) => {
         assert((await state()).completedEvents.includes('chapter3:oath_door:opened'));
         assert.equal(await page.locator('#scene-title').innerText(), '誓言迴廊');
         assert.match(await page.locator('#scene-chapter').innerText(), /第三章.*兩位女王/);
-        assert.equal(await page.locator('#image-container').isVisible(), false);
+        assert.equal(await page.locator('#scene-image').getAttribute('src'), './images/ch3_oath_corridor.webp');
+        assert.equal(await page.locator('#image-container').isVisible(), true);
         assert.equal(await page.getByRole('button', { name: '循著信物重訪石庭殘影', exact: true }).count(), 0);
         assert.equal(await page.getByRole('button', { name: '走向戰爭紀念廳的門扉', exact: true }).count(), 0);
         for (const id of ['memory_stone_court', 'war_memorial_gate']) {

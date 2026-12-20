@@ -1,9 +1,10 @@
+const { captureArt } = require('./scene-art.cjs');
 const { openStoryItems } = require('./inventory-flow.cjs');
 const assert = require('assert/strict');
 exports.completeEnding = async (page, branch) => {
     const state = () => page.evaluate(() => JSON.parse(JSON.stringify(gameState)));
     const dismiss = async () => { while (await page.locator('#tutorialModal').isVisible()) await page.locator('#tutorialModal button').click(); };
-    const click = async name => { const scope = await page.locator('#inventory-modal').isVisible() ? page.locator('#inventory-modal') : page; await scope.getByRole('button', { name, exact: true }).click(); await page.waitForTimeout(380); await dismiss(); };
+    const click = async name => { const scope = await page.locator('#inventory-modal').isVisible() ? page.locator('#inventory-modal') : page; await scope.getByRole('button', { name, exact: true }).click(); await page.waitForTimeout(380); await dismiss(); await captureArt(page); };
     const resume = async () => { await page.reload(); await click('開始遊戲'); await page.locator('#continue-btn').click(); await page.waitForTimeout(1400); await dismiss(); };
     const act = async name => { await page.locator('#combat-' + name).click(); await page.waitForTimeout(300); };
     const approach = async () => { await click('開啟通往「誓言迴廊」的封印門'); await click('走入誓言迴廊'); await click('走向戰爭紀念廳的門扉'); await click('進入戰爭紀念廳'); await click('走向舊王座廳'); };

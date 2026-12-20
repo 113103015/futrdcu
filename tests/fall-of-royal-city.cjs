@@ -1,3 +1,4 @@
+const { captureArt } = require('./scene-art.cjs');
 const { openStoryItems } = require('./inventory-flow.cjs');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert/strict');
@@ -17,7 +18,7 @@ const server = http.createServer((req, res) => {
         const dismiss = async () => { while (await page.locator('#tutorialModal').isVisible()) await page.locator('#tutorialModal button').click(); };
         const click = async label => {
             const scope = await page.locator('#inventory-modal').isVisible() ? page.locator('#inventory-modal') : page;
-            await scope.getByRole('button', { name: label, exact: true }).click(); await page.waitForTimeout(380); await dismiss();
+            await scope.getByRole('button', { name: label, exact: true }).click(); await page.waitForTimeout(380); await dismiss(); await captureArt(page);
         };
         const resume = async () => { await page.reload(); await click('開始遊戲'); await page.locator('#continue-btn').click(); await page.waitForTimeout(1400); await dismiss(); };
         const read = async name => { await openStoryItems(page); await page.locator('.item-name').filter({ hasText: name }).click(); };
@@ -26,7 +27,9 @@ const server = http.createServer((req, res) => {
         const noLeaks = async () => {
             assert.doesNotMatch(await text(), /梅琳娜|先王不朽誓約|先王殘骸|先王造成詛咒/);
             assert.equal(await page.locator('#combat-panel').isVisible(), false);
-            assert.equal(await page.locator('#image-container').isVisible(), false);
+            const s = await state();
+            const expected = s.currentNode.startsWith('npc_loth') ? 'ch2_npc_loth.webp' : { memory_city_fall: s.completedEvents.some(e=>e.startsWith('chapter4:choice:')) ? null : 'ch4_city_fall_narrow_gate.webp', memory_blackflame_bequest: 'ch4_broken_throne_queens.webp', memory_seal_awakening: 'ch4_last_seal_chamber.webp', final_throne_approach: s.completedEvents.includes('boss:black_flame_captain:defeated') ? null : 'ch5_captain_vaeltha.webp' }[s.currentNode];
+            assert.equal(await page.locator('#scene-image').getAttribute('src'), expected ? './images/' + expected : null);
         };
         const openCorridor = async () => { await click('開啟通往「誓言迴廊」的封印門'); await click('走入誓言迴廊'); };
         const fightHound = async () => {

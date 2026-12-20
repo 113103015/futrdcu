@@ -603,6 +603,7 @@
         .in-combat #text-display, .in-combat #scene-heading { display: none; }
         .in-combat .image-container { margin-bottom: 12px; }
         .in-combat .image-container img { max-height: min(23svh, 190px); }
+        .reading-scene .image-container img { max-height: min(20svh, 160px); }
         #player-health::-webkit-progress-value { background: #518963; }
         #enemy-health::-webkit-progress-value { background: #a84646; }
         #player-health::-moz-progress-bar { background: #518963; }
@@ -2804,10 +2805,10 @@
         function renderStoneCourtMemory() {
             if (!memorySession) return;
             clearTimeout(renderTimer);
-            document.getElementById('gameUI').classList.remove('in-combat');
+            document.getElementById('gameUI').classList.remove('in-combat', 'reading-scene');
             document.getElementById('combat-panel').hidden = true;
             document.getElementById('choices-container').hidden = false;
-            displaySceneImage(null);
+            displaySceneImage(...(stoneCourtArtwork(memorySession.stage) || [null]));
             document.getElementById('scene-title').textContent = '殘響記憶：燃燒的石庭';
             const stage = memorySession.stage;
             const chapter = document.getElementById('scene-chapter'); chapter.hidden = false;
@@ -2853,6 +2854,54 @@
             button.replaceChildren(hint, text);
             button.dataset.importance = type;
             button.setAttribute('aria-describedby', hint.id);
+        }
+
+        // Image rules only query existing progress; they never grant items or write saves.
+        const NARRATIVE_ART = Object.freeze({
+            sword: ['./images/ch1_fallen_guard_sword.webp', '石牆邊的守衛遺骸與鏽蝕直劍，劍身留著微弱的淡金灼痕。'],
+            altar: ['./images/ch2_underground_altar.webp', '地底祭壇中央的冷卻石盆旁亮著微弱賜福，灰布蒙眼的老騎士立於石柱陰影。'],
+            loth: ['./images/ch2_npc_loth.webp', '雙眼纏著灰布的年邁守誓騎士洛斯，穿著磨損鐵甲倚在祭壇石柱旁。'],
+            corridor: ['./images/ch3_oath_corridor.webp', '幽暗誓言迴廊中的風化雙族徽記，空石壇上留著交錯的凹槽。'],
+            peace: ['./images/ch3_stone_court_peace.webp', '溫暖日光下的完整石庭，兩名女子在矮階交換信物，古盾靠在庭門旁。'],
+            burning: ['./images/ch3_stone_court_burning.webp', '同一座石庭陷入戰火，黃金軍先鋒持長兵逼近，前景是記憶中的完整長劍與盟誓盾。'],
+            memorialGate: ['./images/ch3_war_memorial_gate.webp', '誓言迴廊盡頭緊閉的重門，雙族徽記被黑焰灼痕貫穿，階前散落紀念石。'],
+            narrowGate: ['./images/ch4_city_fall_narrow_gate.webp', '陷落王城的窄門旁，一名守衛受困於倒塌石柱，散落文書正被戰火逼近。'],
+            bequest: ['./images/ch4_broken_throne_queens.webp', '破碎王座前，深色衣袍的女王與淺色衣袍的昔日友人相對，掌間托著微弱殘火。'],
+            seal: ['./images/ch4_last_seal_chamber.webp', '幽暗封存石室中，洛斯將石匣推入牆後，石臺旁留著盾牌與護符。'],
+            captain: ['./images/ch5_captain_vaeltha.webp', '黑焰禁衛長維爾薩持劍守住王座門，兩側空甲之間只有微弱壁燈與甲縫餘火。'],
+            reliquary: ['./images/ch5_queen_reliquary.webp', '女王密藏的石臺上，空置封存器、石匣與尚未取走的密函靜置於微光中。'],
+            keeper: ['./images/ending_keeper.webp', '最後的守墓人在地底祭壇守候封存記錄，燭火照著古盾與文書匣。'],
+            messenger: ['./images/ending_messenger.webp', '攜帶文書的旅人踏出陰暗王城石門，走向晨光中的開闊荒原。']
+        });
+
+        function stoneCourtArtwork(stage) {
+            if (stage === 'peace') return NARRATIVE_ART.peace;
+            if (['fire', 'battle'].includes(stage) && !hasCompletedEvent(STONE_COURT_BATTLE_EVENT)) return NARRATIVE_ART.burning;
+            return null; // Won, lost and recap never retain an advancing enemy.
+        }
+
+        function resolveSceneArtwork(nodeId, node) {
+            if (nodeId.startsWith('npc_loth')) return NARRATIVE_ART.loth;
+            if (nodeId === 'get_sword') return node.itemGain ? NARRATIVE_ART.sword : null;
+            if (nodeId === 'grace_2') return NARRATIVE_ART.altar;
+            // The altar picture shows a closed door, so do not use it for the opened threshold.
+            if (nodeId === 'oath_corridor_door') return null;
+            if (['oath_corridor', 'oath_token_altar'].includes(nodeId)) return NARRATIVE_ART.corridor;
+            if (nodeId === 'memory_stone_court') return NARRATIVE_ART.peace;
+            if (nodeId === 'war_memorial_gate') return hasCompletedEvent(STONE_COURT_BATTLE_EVENT) ? null : NARRATIVE_ART.memorialGate;
+            if (nodeId === 'memory_city_fall') return getCityFallChoice() ? null : NARRATIVE_ART.narrowGate;
+            if (nodeId === 'memory_blackflame_bequest') return NARRATIVE_ART.bequest;
+            if (nodeId === 'memory_seal_awakening') return NARRATIVE_ART.seal;
+            if (['final_throne_approach', 'captain_training', 'captain_encounter'].includes(nodeId)) {
+                return hasCompletedEvent(CAPTAIN_DEFEATED) ? null : NARRATIVE_ART.captain;
+            }
+            if (['queen_reliquary', 'blackflame_vessel'].includes(nodeId)) {
+                return hasItem(MARIKA_LETTER.id) || hasCompletedEvent(LETTER_ACQUIRED) ? null : NARRATIVE_ART.reliquary;
+            }
+            if (nodeId === 'ending_keeper') return hasCompletedEvent(ENDING_KEEPER) ? NARRATIVE_ART.keeper : null;
+            if (nodeId === 'ending_messenger') return hasCompletedEvent(ENDING_MESSENGER) ? NARRATIVE_ART.messenger : null;
+            // Missing/unapproved art, aftermaths and early dialogue stages keep the text layout.
+            return node.image ? [node.image, node.imageAlt] : null;
         }
 
         // Presentation only: invalidate old image callbacks when a scene or memory changes.
@@ -2985,7 +3034,9 @@
             const textDisplay = document.getElementById('text-display');
             const choicesContainer = document.getElementById('choices-container');
 
-            if (document.getElementById('scene-image').getAttribute('src') !== node.image) displaySceneImage(null);
+            const sceneArtwork = resolveSceneArtwork(nodeId, node);
+            document.getElementById('gameUI').classList.toggle('reading-scene', ['memory_city_fall', 'memory_blackflame_bequest', 'memory_seal_awakening', 'ending_keeper', 'ending_messenger'].includes(nodeId));
+            if (document.getElementById('scene-image').getAttribute('src') !== sceneArtwork?.[0]) displaySceneImage(null);
             textDisplay.classList.remove('visible', 'grace-active');
             choicesContainer.innerHTML = '';
 
@@ -2995,7 +3046,7 @@
                 imageError.classList.remove('visible');
                 imageError.textContent = '';
                 renderSceneHeading(node, nodeId);
-                displaySceneImage(node.image, node.imageAlt);
+                displaySceneImage(...(sceneArtwork || [null]));
 
                 textDisplay.innerHTML = typeof node.getText === 'function' ? node.getText() : node.text;
                 if (options?.memoryReturn) { const echo = document.createElement('p'); echo.textContent = stoneCourtReturnText(); textDisplay.appendChild(echo); }
