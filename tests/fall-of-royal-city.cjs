@@ -28,7 +28,7 @@ const server = http.createServer((req, res) => {
             assert.doesNotMatch(await text(), /梅琳娜|先王不朽誓約|先王殘骸|先王造成詛咒/);
             assert.equal(await page.locator('#combat-panel').isVisible(), false);
             const s = await state();
-            const expected = s.currentNode.startsWith('npc_loth') ? 'ch2_npc_loth.webp' : { memory_city_fall: s.completedEvents.some(e=>e.startsWith('chapter4:choice:')) ? null : 'ch4_city_fall_narrow_gate.webp', memory_blackflame_bequest: 'ch4_broken_throne_queens.webp', memory_seal_awakening: 'ch4_last_seal_chamber.webp', final_throne_approach: s.completedEvents.includes('boss:black_flame_captain:defeated') ? null : 'ch5_captain_vaeltha.webp' }[s.currentNode];
+            const expected = s.currentNode.startsWith('npc_loth') ? 'ch2_npc_loth.webp' : { war_memorial_hall: 'ch4_war_memorial_hall.webp', conquest_stele: 'ch4_war_memorial_hall.webp', guard_war_record: 'ch4_war_memorial_hall.webp', memory_city_fall: s.completedEvents.some(e=>e.startsWith('chapter4:choice:')) ? null : 'ch4_city_fall_narrow_gate.webp', memory_blackflame_bequest: 'ch4_broken_throne_queens.webp', memory_seal_awakening: 'ch4_last_seal_chamber.webp', final_throne_approach: s.completedEvents.includes('boss:black_flame_captain:defeated') ? null : 'ch5_captain_vaeltha.webp' }[s.currentNode];
             assert.equal(await page.locator('#scene-image').getAttribute('src'), expected ? './images/' + expected : null);
         };
         const openCorridor = async () => { await click('開啟通往「誓言迴廊」的封印門'); await click('走入誓言迴廊'); };

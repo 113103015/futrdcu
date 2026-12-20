@@ -2865,6 +2865,7 @@
             peace: ['./images/ch3_stone_court_peace.webp', '溫暖日光下的完整石庭，兩名女子在矮階交換信物，古盾靠在庭門旁。'],
             burning: ['./images/ch3_stone_court_burning.webp', '同一座石庭陷入戰火，黃金軍先鋒持長兵逼近，前景是記憶中的完整長劍與盟誓盾。'],
             memorialGate: ['./images/ch3_war_memorial_gate.webp', '誓言迴廊盡頭緊閉的重門，雙族徽記被黑焰灼痕貫穿，階前散落紀念石。'],
+            memorialHall: ['./images/ch4_war_memorial_hall.webp', '戰爭紀念廳中央的褪金征服碑，修補石牆間仍見焦痕，半掩側門旁散著灰燼，碑前留著賜福微光。'],
             narrowGate: ['./images/ch4_city_fall_narrow_gate.webp', '陷落王城的窄門旁，一名守衛受困於倒塌石柱，散落文書正被戰火逼近。'],
             bequest: ['./images/ch4_broken_throne_queens.webp', '破碎王座前，深色衣袍的女王與淺色衣袍的昔日友人相對，掌間托著微弱殘火。'],
             seal: ['./images/ch4_last_seal_chamber.webp', '幽暗封存石室中，洛斯將石匣推入牆後，石臺旁留著盾牌與護符。'],
@@ -2889,6 +2890,7 @@
             if (['oath_corridor', 'oath_token_altar'].includes(nodeId)) return NARRATIVE_ART.corridor;
             if (nodeId === 'memory_stone_court') return NARRATIVE_ART.peace;
             if (nodeId === 'war_memorial_gate') return hasCompletedEvent(STONE_COURT_BATTLE_EVENT) ? null : NARRATIVE_ART.memorialGate;
+            if (['war_memorial_hall', 'conquest_stele', 'guard_war_record'].includes(nodeId)) return NARRATIVE_ART.memorialHall;
             if (nodeId === 'memory_city_fall') return getCityFallChoice() ? null : NARRATIVE_ART.narrowGate;
             if (nodeId === 'memory_blackflame_bequest') return NARRATIVE_ART.bequest;
             if (nodeId === 'memory_seal_awakening') return NARRATIVE_ART.seal;
