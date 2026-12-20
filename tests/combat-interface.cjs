@@ -33,7 +33,8 @@ const server = http.createServer((req, res) => {
         assert.equal(await page.locator('#choices-container').isVisible(), false);
         assert.equal(await page.getByRole('button', { name: '驚慌退回賜福點', exact: true }).count(), 0);
         const panel = await page.locator('#combat-panel').boundingBox();
-        assert(Math.abs(panel.y - story.y) < 2);
+        const image = await page.locator('#image-container').boundingBox();
+        assert(panel.y <= story.y && image && panel.y >= image.y + image.height); // Same story area, with compact combat art above it.
         assert.equal(await page.locator('#scene-image').getAttribute('src'), imageSource);
         assert.match(await page.locator('#combat-turn').innerText(), /第 1 回合.*請選擇行動/);
         assert.equal(await page.locator('#combat-log').isVisible(), false);

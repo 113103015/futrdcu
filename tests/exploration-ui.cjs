@@ -27,8 +27,9 @@ const server = http.createServer((req, res) => {
         await page.goto('http://127.0.0.1:3108/futrdcu/');
         await choose('開始遊戲'); await page.locator('#new-game-btn').click(); await page.waitForTimeout(1400);
         assert.equal(await page.locator('#scene-title').innerText(), '石板大廳');
-        assert.equal(await page.locator('#image-container').isVisible(), false);
-        assert.equal(await page.locator('#scene-image').getAttribute('src'), null);
+        await page.waitForFunction(() => document.getElementById('scene-image').naturalWidth > 0);
+        assert.equal(await page.locator('#image-container').isVisible(), true);
+        assert.equal(await page.locator('#scene-image').getAttribute('src'), './images/ch1_awakening_hall.webp');
         assert.equal(await page.locator('#text-display').evaluate(e => getComputedStyle(e).minHeight), '0px');
         await grid(2);
         await page.evaluate(() => renderSceneHeading({}, 'unknown_scene'));
@@ -51,7 +52,8 @@ const server = http.createServer((req, res) => {
         await page.locator('#quick-weapon').click(); await page.locator('.equip-btn').click(); await choose('關閉背包');
         await choose('走向深淵長廊');
         await page.waitForTimeout(500);
-        assert.equal(await page.locator('#image-container').isVisible(), false); // Existing missing beast image must not reserve a blank frame.
+        assert.equal(await page.locator('#image-container').isVisible(), true);
+        assert.equal(await page.locator('#scene-image').getAttribute('src'), './images/ch1_guardian_hound.webp');
         const enter = page.getByRole('button', { name: '迎戰守靈犬', exact: true });
         assert.equal(await enter.getAttribute('data-importance'), 'danger');
         await choose('迎戰守靈犬');
@@ -87,7 +89,8 @@ const server = http.createServer((req, res) => {
         await choose('嘗試推開長廊底部的青銅大門'); await choose('走下石階，進入王族墓室');
         assert.equal(await page.locator('#scene-title').innerText(), '王族墓室');
         assert.equal(await page.locator('#scene-chapter').innerText(), '被抹去的王朝');
-        assert.equal(await page.locator('#image-container').isVisible(), false);
+        assert.equal(await page.locator('#image-container').isVisible(), true);
+        assert.equal(await page.locator('#scene-image').getAttribute('src'), './images/ch2_royal_crypt.webp');
         await grid(2);
         assert.equal(await page.getByRole('button', { name: '調查被塗改的王族碑文', exact: true }).getAttribute('data-importance'), 'memory');
         await choose('調查被塗改的王族碑文'); await choose('返回王族墓室');

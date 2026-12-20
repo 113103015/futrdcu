@@ -601,6 +601,8 @@
         .combat-actions { display: flex; gap: 10px; flex-wrap: wrap; }
         .combat-actions button { flex: 1 1 120px; padding: 12px; }
         .in-combat #text-display, .in-combat #scene-heading { display: none; }
+        .in-combat .image-container { margin-bottom: 12px; }
+        .in-combat .image-container img { max-height: min(23svh, 190px); }
         #player-health::-webkit-progress-value { background: #518963; }
         #enemy-health::-webkit-progress-value { background: #a84646; }
         #player-health::-moz-progress-bar { background: #518963; }
@@ -723,8 +725,10 @@
         #close-chronicles { margin-top: 12px; }
         #chronicles-dialog button:focus-visible, .chronicle-card summary:focus-visible { outline: 2px solid #d4c3a3; outline-offset: 3px; }
         @media (max-width: 1039px) { .chronicles-launch { position: static; align-self: flex-end; width: auto; padding: 0; margin-bottom: 12px; } }
-        /* Original-image background hook: leave unset until an original asset is configured. */
-        #introScreen { background-image: var(--original-title-background, none); background-size: cover; background-position: center; }
+        :root { --original-title-background: url('./images/title_castle.webp'); }
+        #introScreen { background-image: linear-gradient(rgba(10,10,10,.52), rgba(10,10,10,.62)), var(--original-title-background, none); background-size: cover; background-position: center; }
+        #introScreen .intro-panel { background-color: rgba(10,10,10,.38); }
+        #instructions-dialog { background-image: linear-gradient(rgba(10,10,10,.88), rgba(10,10,10,.88)), var(--original-title-background, none); background-size: cover; background-position: center; }
         #introScreen .intro-panel { max-width: 720px; }
         #introScreen .intro-title { margin: 18px 0; font-size: clamp(34px, 5vw, 58px); text-shadow: none; letter-spacing: .16em; }
         .title-kicker { color: #ad9870; font-size: 13px; letter-spacing: .3em; line-height: 1.8; }
@@ -809,7 +813,7 @@
     <div class="play-layout">
     <div class="game-container">
         <div class="image-container" id="image-container">
-            <img id="scene-image" src="" alt="場景圖片">
+            <img id="scene-image" alt="場景圖片">
             <div class="image-error" id="image-error"></div>
         </div>
         <header class="scene-heading" id="scene-heading">
@@ -1075,6 +1079,8 @@
         const storyTree = {
             'start': {
                 id: 'start',
+                image: './images/ch1_awakening_hall.webp',
+                imageAlt: '荒廢石板大廳的拱頂與石柱間落下冷灰天光，遠處門廊留著微弱金光。',
                 text: '頭痛欲裂。你在冰冷的石板大廳中甦醒。前方有一閃而過的微弱金光。',
                 explorationGain: 0,
                 choices: [
@@ -1084,6 +1090,8 @@
             },
             'items': {
                 id: 'items',
+                image: './images/ch1_awakening_hall.webp',
+                imageAlt: '甦醒大廳中佈滿灰塵的石板、破損長椅與遠處微光。',
                 text: '你摸索著口袋，指尖觸碰到一塊冰冷的金屬...',
                 explorationGain: 0,
                 itemGain: {
@@ -1141,10 +1149,12 @@
                 id: 'corridor',
                 text: '長廊盡頭，一隻身形扭曲的『守靈犬』發出低吼，擋住了去路。牠的雙眼透著猩紅的兇光。',
                 explorationGain: 10,
-                image: './images/beast.png',
+                image: './images/ch1_guardian_hound.webp',
+                imageAlt: '猩紅雙眼的扭曲守靈犬擋住幽暗石廊，身後是緊閉的青銅雙門。',
                 afterDefeat: {
                     text: '深淵長廊一片寂靜。守靈犬已不復存在，石板上只剩乾涸的黑血與戰鬥留下的痕跡。通往青銅大門的道路已經暢通。',
-                    image: null,
+                    image: './images/ch1_corridor_cleared.webp',
+                    imageAlt: '守靈犬已消失的同一條長廊，石板只留下血痕，通往青銅門的道路不再受阻。',
                     choices: [
                         { text: '調查守衛遺骸', action: 'claimShield' },
                         { text: '返回賜福點', nextId: 'grace_1' }
@@ -1157,6 +1167,8 @@
             },
             'win': {
                 id: 'win',
+                image: './images/ch1_corridor_cleared.webp',
+                imageAlt: '戰後的深淵長廊恢復寂靜，空曠石板上留著戰鬥的血痕。',
                 text: '你依憑著本能斬下妖獸的頭顱。黑血噴湧而出，門後的秘密向你敞開...',
                 explorationGain: 15,
                 itemGain: {
@@ -1180,6 +1192,8 @@
             },
             'open_gate': {
                 id: 'open_gate',
+                image: './images/ch2_bronze_gate.webp',
+                imageAlt: '鏽蝕的青銅雙門半開，露出通往幽暗地底的通道與微弱火光。',
                 text: '地下室鑰匙在鏽蝕的鎖孔中轉動，沉重的青銅大門緩緩推開。門後是一道通往地底深處的石階，潮濕的灰燼氣息與微弱的黑焰餘溫撲面而來。',
                 explorationGain: 20,
                 choices: [
@@ -1189,6 +1203,8 @@
             },
             'royal_crypt': {
                 id: 'royal_crypt',
+                image: './images/ch2_royal_crypt.webp',
+                imageAlt: '地下拱廊排列著古老石棺，兩側有斑駁壁畫、殘破文書架與微弱壁燈。',
                 text: '【王族墓室】冰冷的地下穹頂下排列著無數石棺。牆面刻有古老的黑焰徽紋，卻處處可見後來被人強行鑿毀與塗改的痕跡。深處隱約透出一絲微弱的金色餘光。',
                 explorationGain: 5,
                 choices: [
@@ -1200,6 +1216,8 @@
             },
             'crypt_inscription': {
                 id: 'crypt_inscription',
+                image: './images/ch2_royal_crypt.webp',
+                imageAlt: '王族墓室的風化石棺與石碑，拱廊兩側保留著受損的歷史痕跡。',
                 text: '石碑原本工整地刻著兩支古老家族的銘文，但其中一族的姓氏與名諱已遭利器徹底削去，只剩深深的鑿痕與幾道乾涸的黑灰。顯然曾有人不願後世記得這裡埋葬過誰。',
                 explorationGain: 0,
                 choices: [
@@ -1208,6 +1226,8 @@
             },
             'crypt_archive': {
                 id: 'crypt_archive',
+                image: './images/ch2_royal_crypt.webp',
+                imageAlt: '王族墓室中傾倒的木架與散落書冊，後方石棺延伸至幽暗拱廊。',
                 text: '燒毀的文書架散落著焦黑的木屑與灰燼。在尚未完全化為灰燼的暗格夾層中，殘留著一卷曾被王印封緘的密詔。',
                 explorationGain: 0,
                 itemGain: ROYAL_EDICT,
@@ -2787,7 +2807,7 @@
             document.getElementById('gameUI').classList.remove('in-combat');
             document.getElementById('combat-panel').hidden = true;
             document.getElementById('choices-container').hidden = false;
-            document.getElementById('image-container').classList.remove('visible');
+            displaySceneImage(null);
             document.getElementById('scene-title').textContent = '殘響記憶：燃燒的石庭';
             const stage = memorySession.stage;
             const chapter = document.getElementById('scene-chapter'); chapter.hidden = false;
@@ -2833,6 +2853,36 @@
             button.replaceChildren(hint, text);
             button.dataset.importance = type;
             button.setAttribute('aria-describedby', hint.id);
+        }
+
+        // Presentation only: invalidate old image callbacks when a scene or memory changes.
+        let sceneImageGeneration = 0;
+        function displaySceneImage(source, alt = '場景圖片') {
+            const generation = ++sceneImageGeneration;
+            const container = document.getElementById('image-container');
+            const image = document.getElementById('scene-image');
+            container.classList.remove('visible');
+            image.onload = null;
+            image.onerror = null;
+            if (!source) {
+                image.removeAttribute('src');
+                return;
+            }
+            image.alt = alt;
+            image.style.display = 'block';
+            if (image.getAttribute('src') === source && image.complete && image.naturalWidth > 0) {
+                container.classList.add('visible');
+                return;
+            }
+            image.onload = () => {
+                if (generation === sceneImageGeneration && image.getAttribute('src') === source) container.classList.add('visible');
+            };
+            image.onerror = () => {
+                if (generation !== sceneImageGeneration) return;
+                image.style.display = 'none';
+                container.classList.remove('visible');
+            };
+            if (image.getAttribute('src') !== source) image.src = source;
         }
 
         function renderNode(nodeId, options) {
@@ -2932,12 +2982,10 @@
             // Continue resumes this scene; only rest (or legacy grace entry) changes the respawn point.
             if (restore || !resting) saveGame();
 
-            const imageContainer = document.getElementById('image-container');
-            const sceneImage = document.getElementById('scene-image');
             const textDisplay = document.getElementById('text-display');
             const choicesContainer = document.getElementById('choices-container');
 
-            imageContainer.classList.remove('visible');
+            if (document.getElementById('scene-image').getAttribute('src') !== node.image) displaySceneImage(null);
             textDisplay.classList.remove('visible', 'grace-active');
             choicesContainer.innerHTML = '';
 
@@ -2947,27 +2995,7 @@
                 imageError.classList.remove('visible');
                 imageError.textContent = '';
                 renderSceneHeading(node, nodeId);
-                sceneImage.style.display = 'block';
-
-                if (node.image) {
-                    sceneImage.alt = node.imageAlt || '場景圖片';
-                    sceneImage.onload = function() {
-                        if (gameState.currentNode === nodeId) imageContainer.classList.add('visible');
-                    };
-                    
-                    sceneImage.onerror = function() {
-                        if (gameState.currentNode !== nodeId) return;
-                        sceneImage.style.display = 'none';
-                        imageContainer.classList.remove('visible');
-                    };
-                    // Register callbacks before src so cached images are handled too.
-                    sceneImage.src = node.image;
-                } else {
-                    sceneImage.onload = null;
-                    sceneImage.onerror = null;
-                    sceneImage.removeAttribute('src');
-                    imageContainer.classList.remove('visible');
-                }
+                displaySceneImage(node.image, node.imageAlt);
 
                 textDisplay.innerHTML = typeof node.getText === 'function' ? node.getText() : node.text;
                 if (options?.memoryReturn) { const echo = document.createElement('p'); echo.textContent = stoneCourtReturnText(); textDisplay.appendChild(echo); }
