@@ -2983,15 +2983,24 @@
                 container.classList.add('visible');
                 return;
             }
+            let requestSource = source;
+            let retried = false;
             image.onload = () => {
-                if (generation === sceneImageGeneration && image.getAttribute('src') === source) container.classList.add('visible');
+                if (generation === sceneImageGeneration && image.getAttribute('src') === requestSource) container.classList.add('visible');
             };
             image.onerror = () => {
                 if (generation !== sceneImageGeneration) return;
+                if (!retried) {
+                    // Retry once outside a potentially broken browser/CDN cache; never block exploration.
+                    retried = true;
+                    requestSource = source + (source.includes('?') ? '&' : '?') + 'sceneRetry=' + generation + '-' + Date.now();
+                    image.src = requestSource;
+                    return;
+                }
                 image.style.display = 'none';
                 container.classList.remove('visible');
             };
-            if (image.getAttribute('src') !== source) image.src = source;
+            if (image.getAttribute('src') !== source || (image.complete && image.naturalWidth === 0)) image.src = source;
         }
 
         function renderNode(nodeId, options) {

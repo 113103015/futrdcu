@@ -147,11 +147,11 @@ async function run() {
         await page.unroute('**/images/ch1_awakening_hall.webp');
         await page.evaluate(() => renderNode('grace_2', {restore:true})); await page.waitForTimeout(380); await picture(art.altar);
         // Simulate a failed response for an existing image, without making a nonexistent request.
-        await page.route('**/images/ch1_awakening_hall.webp',r=>r.fulfill({status:200,contentType:'image/webp',body:'invalid image'}));
+        await page.route('**/images/ch1_awakening_hall.webp*',r=>r.fulfill({status:200,contentType:'image/webp',body:'invalid image'}));
         await page.evaluate(() => renderNode('start', {restore:true})); await page.waitForTimeout(500);
         assert.equal(await page.locator('#image-container').isVisible(),false);
         assert.equal(await page.getByRole('button',{name:'起身，走向微光',exact:true}).isVisible(),true);
-        await page.unroute('**/images/ch1_awakening_hall.webp');
+        await page.unroute('**/images/ch1_awakening_hall.webp*');
         await page.reload(); await click('開始遊戲'); await click('開始新旅程'); await page.waitForTimeout(1100);
         await picture(art.hall); await click('起身，走向微光'); await click('走向深淵長廊'); await picture(art.hound);
         assert.equal((await state()).completedEvents.includes('boss:guardian_hound:defeated'),false);
